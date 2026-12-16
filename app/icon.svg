@@ -1,0 +1,51 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="90" fill="#153F46"/>
+
+  <!-- Medical Cross -->
+  <path
+    d="M210 85
+       Q210 65 230 65
+       H282 Q302 65 302 85
+       V205 H422
+       Q442 205 442 225
+       V287 Q442 307 422 307
+       H302 V427
+       Q302 447 282 447
+       H230 Q210 447 210 427
+       V307 H90
+       Q70 307 70 287
+       V225 Q70 205 90 205
+       H210 Z"
+    fill="#FFFFFF"
+    stroke="#153F46"
+    stroke-width="10"
+  />
+
+  <!-- Digital Healthcare Circuit -->
+  <path
+    d="M105 255
+       H190
+       Q205 255 220 255
+       H245
+       Q265 255 265 275
+       V390
+       Q265 410 285 410
+       H290"
+    fill="none"
+    stroke="#08B6D1"
+    stroke-width="28"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Circuit Nodes -->
+  <circle cx="105" cy="255" r="30" fill="#08B6D1"/>
+  <circle cx="105" cy="255" r="12" fill="#153F46"/>
+
+  <circle cx="245" cy="255" r="30" fill="#08B6D1"/>
+  <circle cx="245" cy="255" r="12" fill="#153F46"/>
+
+  <circle cx="290" cy="410" r="30" fill="#08B6D1"/>
+  <circle cx="290" cy="410" r="12" fill="#153F46"/>
+</svg>
