@@ -34,6 +34,10 @@ pnpm-debug.log*
 # vercel
 .vercel
 
+# separate API repository and local frontend artifacts
+/api/
+/frontend/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
