@@ -2,6 +2,7 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import {
   Eye,
@@ -19,9 +20,11 @@ import { toast } from "sonner"
 
 import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
+import { authClient } from "@/lib/auth-client"
 
 export default function LoginPage() {
   const { t } = useLanguage()
+  const router = useRouter()
 
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
@@ -52,23 +55,38 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      // TODO: Connect Better Auth login API here.
-      await new Promise((resolve) => setTimeout(resolve, 600))
+      const { error } = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+        callbackURL: "/",
+      })
+
+      if (error) {
+        toast.error(error.message || t.login.error)
+        return
+      }
 
       toast.success(t.login.success)
 
       setEmail("")
       setPassword("")
+      router.push("/")
     } catch {
-      toast.error("Something went wrong. Please try again.")
+      toast.error(t.login.error)
     } finally {
       setLoading(false)
     }
   }
 
-  function handleGoogleLogin() {
-    // TODO: Connect Better Auth Google OAuth here.
-    toast.info(t.login.googleNotConfigured)
+  async function handleGoogleLogin() {
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/",
+    })
+
+    if (error) {
+      toast.info(t.login.googleNotConfigured)
+    }
   }
 
   return (

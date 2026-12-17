@@ -2,6 +2,7 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import {
   Eye,
@@ -26,11 +27,14 @@ import { toast } from "sonner"
 
 import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
+import { authClient } from "@/lib/auth-client"
+import { uploadImage } from "@/lib/upload-image"
 
 type Role = "patient" | "doctor"
 
 export default function RegisterPage() {
   const { t } = useLanguage()
+  const router = useRouter()
 
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
@@ -69,19 +73,14 @@ export default function RegisterPage() {
       const formData = new FormData()
       formData.append("image", file)
 
-      const res = await fetch("/api/upload-image", {
-        method: "POST",
-        body: formData,
-      })
+      const result = await uploadImage(formData)
 
-      const data = await res.json().catch(() => null)
-
-      if (!res.ok || !data?.url) {
-        toast.error(data?.message || "Image upload failed.")
+      if (!result.url) {
+        toast.error(result.error || "Image upload failed.")
         return
       }
 
-      setProfileImageUrl(data.url)
+      setProfileImageUrl(result.url)
       toast.success("Profile image uploaded successfully!")
     } catch {
       toast.error("Unable to upload image. Please try again.")
@@ -117,8 +116,18 @@ export default function RegisterPage() {
     setLoading(true)
 
     try {
-      // Connect your registration API here.
-      await new Promise((resolve) => setTimeout(resolve, 600))
+      const { error } = await authClient.signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        image: profileImageUrl,
+        role,
+      })
+
+      if (error) {
+        toast.error(error.message || t.register.error)
+        return
+      }
 
       toast.success(t.register.success)
 
@@ -127,8 +136,9 @@ export default function RegisterPage() {
       setPassword("")
       setProfileImageUrl("")
       setRole("patient")
+      router.push("/")
     } catch {
-      toast.error("Registration failed. Please try again.")
+      toast.error(t.register.error)
     } finally {
       setLoading(false)
     }

@@ -45,7 +45,8 @@ const en = {
     fillRequired: "Please enter email and password.",
     passwordInvalid:
       "Password must be at least 6 characters and include at least 1 uppercase and 1 lowercase letter.",
-    success: "Login form validated. (Auth backend not connected yet)",
+    success: "Logged in successfully.",
+    error: "Login failed. Please check your email and password.",
     googleNotConfigured: "Google Login is not configured yet. (Auth backend required)",
     showPassword: "Show password",
     hidePassword: "Hide password",
@@ -72,7 +73,8 @@ const en = {
     fillRequired: "Please fill in all fields.",
     passwordInvalid:
       "Password must be at least 6 characters and include at least 1 uppercase and 1 lowercase letter.",
-    success: "Registration form validated. (Auth backend not connected yet)",
+    success: "Registration successful.",
+    error: "Registration failed. Please try again.",
     showPassword: "Show password",
     hidePassword: "Hide password",
   },
@@ -116,7 +118,8 @@ const bn: typeof en = {
     fillRequired: "ইমেইল এবং পাসওয়ার্ড দিন।",
     passwordInvalid:
       "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে এবং এতে কমপক্ষে ১টি uppercase ও ১টি lowercase অক্ষর থাকতে হবে।",
-    success: "লগইন ফর্ম ভ্যালিড হয়েছে। (Auth backend এখনো সংযুক্ত নয়)",
+    success: "সফলভাবে লগইন হয়েছে।",
+    error: "লগইন ব্যর্থ হয়েছে। ইমেইল ও পাসওয়ার্ড চেক করুন।",
     googleNotConfigured: "Google Login এখনো কনফিগার করা হয়নি। (Auth backend দরকার)",
     showPassword: "পাসওয়ার্ড দেখান",
     hidePassword: "পাসওয়ার্ড লুকান",
@@ -143,7 +146,8 @@ const bn: typeof en = {
     fillRequired: "সবগুলো ফিল্ড পূরণ করুন।",
     passwordInvalid:
       "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে এবং এতে কমপক্ষে ১টি uppercase ও ১টি lowercase অক্ষর থাকতে হবে।",
-    success: "রেজিস্ট্রেশন ফর্ম ভ্যালিড হয়েছে। (Auth backend এখনো সংযুক্ত নয়)",
+    success: "রেজিস্ট্রেশন সফল হয়েছে।",
+    error: "রেজিস্ট্রেশন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
     showPassword: "পাসওয়ার্ড দেখান",
     hidePassword: "পাসওয়ার্ড লুকান",
   },
