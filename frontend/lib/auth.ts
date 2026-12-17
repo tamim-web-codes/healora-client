@@ -2,12 +2,14 @@
 import { mongodbAdapter } from "better-auth/adapters/mongodb"
 import { nextCookies } from "better-auth/next-js"
 import { MongoClient } from "mongodb"
+import { z } from "zod"
 
-const mongoUri =
-  process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/healora"
+import { ALL_ROLES, ROLES } from "@/lib/roles"
 
-const client = new MongoClient(mongoUri)
-const db = client.db()
+
+
+const client = new MongoClient(process.env.MONGODB_URI  as string)
+const db = client.db('Healora-Health')
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, { client }),
@@ -22,8 +24,11 @@ export const auth = betterAuth({
       role: {
         type: "string",
         required: false,
-        defaultValue: "patient",
+        defaultValue: ROLES.PATIENT,
         input: true,
+        validator: {
+          input: z.enum(ALL_ROLES),
+        },
       },
     },
   },

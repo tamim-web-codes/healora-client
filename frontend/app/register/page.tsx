@@ -28,9 +28,9 @@ import { toast } from "sonner"
 import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { ROLES, type Role } from "@/lib/roles"
 import { uploadImage } from "@/lib/upload-image"
-
-type Role = "patient" | "doctor"
+import Image from "next/image"
 
 export default function RegisterPage() {
   const { t } = useLanguage()
@@ -40,7 +40,7 @@ export default function RegisterPage() {
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
-  const [role, setRole] = React.useState<Role>("patient")
+  const [role, setRole] = React.useState<Role>(ROLES.PATIENT)
   const [profileImageUrl, setProfileImageUrl] = React.useState("")
   const [imageUploading, setImageUploading] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
@@ -98,12 +98,7 @@ export default function RegisterPage() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
-    if (
-      !name.trim() ||
-      !email.trim() ||
-      !password ||
-      !profileImageUrl
-    ) {
+    if (!name.trim() || !email.trim() || !password) {
       toast.error(t.register.fillRequired)
       return
     }
@@ -120,7 +115,7 @@ export default function RegisterPage() {
         name: name.trim(),
         email: email.trim(),
         password,
-        image: profileImageUrl,
+        image: profileImageUrl || undefined,
         role,
       })
 
@@ -135,7 +130,7 @@ export default function RegisterPage() {
       setEmail("")
       setPassword("")
       setProfileImageUrl("")
-      setRole("patient")
+      setRole(ROLES.PATIENT)
       router.push("/")
     } catch {
       toast.error(t.register.error)
@@ -289,10 +284,10 @@ export default function RegisterPage() {
                   onChange={(e) => setRole(e.target.value as Role)}
                   className="h-12 w-full appearance-none rounded-xl border border-input px-11 text-sm text-foreground outline-none transition-all focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:bg-muted/40 cursor-pointer"
                 >
-                  <option value="patient">
+                  <option value={ROLES.PATIENT}>
                     {t.register.rolePatient}
                   </option>
-                  <option value="doctor">
+                  <option value={ROLES.OPERATOR}>
                     {t.register.roleDoctor}
                   </option>
                 </select>
@@ -313,7 +308,7 @@ export default function RegisterPage() {
                   /* Image Preview */
                   <div className="flex items-center gap-4 rounded-2xl border border-teal-500/30 bg-teal-50/50 p-4 dark:bg-teal-950/20">
 
-                    <img
+                    <Image
                       src={profileImageUrl}
                       alt="Profile preview"
                       className="size-16 rounded-xl border border-border object-cover shadow-sm"
