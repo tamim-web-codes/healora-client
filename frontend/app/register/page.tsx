@@ -1,36 +1,41 @@
-﻿
-"use client"
+﻿"use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { motion } from "framer-motion"
+import * as React from "react"
+import { AnimatePresence, motion, type Variants } from "framer-motion"
 import {
+  Building2,
+  CheckCircle2,
   Eye,
   EyeOff,
   HeartPulse,
-  User,
-  Mail,
-  LockKeyhole,
-  UploadCloud,
-  ImagePlus,
-  X,
-  UserPlus,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope,
-  CheckCircle2,
   Loader2,
-  ArrowRight,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+  Stethoscope,
+  UploadCloud,
+  User,
+  UserPlus,
+  X,
 } from "lucide-react"
-import * as React from "react"
 import { toast } from "sonner"
 
 import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
 import { ROLES, type Role } from "@/lib/roles"
 import { uploadImage } from "@/lib/upload-image"
-import Image from "next/image"
+import { cn } from "@/lib/utils"
+
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
+}
 
 export default function RegisterPage() {
   const { t } = useLanguage()
@@ -39,51 +44,53 @@ export default function RegisterPage() {
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
+  const [phone, setPhone] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
   const [role, setRole] = React.useState<Role>(ROLES.PATIENT)
   const [profileImageUrl, setProfileImageUrl] = React.useState("")
   const [imageUploading, setImageUploading] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
 
+  // Specialist credentials (UI captured; persisted once doctor onboarding API is wired)
+  const [department, setDepartment] = React.useState("")
+  const [specialtyTitle, setSpecialtyTitle] = React.useState("")
+  const [licenseNumber, setLicenseNumber] = React.useState("")
+  const [consultationFee, setConsultationFee] = React.useState("")
+  const [clinicAffiliation, setClinicAffiliation] = React.useState("")
+  const [city, setCity] = React.useState("")
+
   const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const isDoctor = role === ROLES.OPERATOR
 
   function validatePassword(value: string) {
-    return (
-      value.length >= 6 &&
-      /[A-Z]/.test(value) &&
-      /[a-z]/.test(value)
-    )
+    return value.length >= 6 && /[A-Z]/.test(value) && /[a-z]/.test(value)
   }
 
-  async function handleImageChange(
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
+  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Please select a valid image.")
+      toast.error(t.register.imageInvalid)
       e.target.value = ""
       return
     }
 
     setImageUploading(true)
-
     try {
       const formData = new FormData()
       formData.append("image", file)
-
       const result = await uploadImage(formData)
 
       if (!result.url) {
-        toast.error(result.error || "Image upload failed.")
+        toast.error(result.error || t.register.imageFailed)
         return
       }
 
       setProfileImageUrl(result.url)
-      toast.success("Profile image uploaded successfully!")
+      toast.success(t.register.uploaded)
     } catch {
-      toast.error("Unable to upload image. Please try again.")
+      toast.error(t.register.imageFailed)
     } finally {
       setImageUploading(false)
       e.target.value = ""
@@ -92,7 +99,7 @@ export default function RegisterPage() {
 
   function removeImage() {
     setProfileImageUrl("")
-    toast.success("Profile image removed.")
+    toast.success(t.register.removeImage)
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -108,8 +115,12 @@ export default function RegisterPage() {
       return
     }
 
-    setLoading(true)
+    if (isDoctor && !department) {
+      toast.error(t.register.fillRequired)
+      return
+    }
 
+    setLoading(true)
     try {
       const { error } = await authClient.signUp.email({
         name: name.trim(),
@@ -125,11 +136,17 @@ export default function RegisterPage() {
       }
 
       toast.success(t.register.success)
-
       setName("")
       setEmail("")
       setPassword("")
+      setPhone("")
       setProfileImageUrl("")
+      setDepartment("")
+      setSpecialtyTitle("")
+      setLicenseNumber("")
+      setConsultationFee("")
+      setClinicAffiliation("")
+      setCity("")
       setRole(ROLES.PATIENT)
       router.push("/")
     } catch {
@@ -139,306 +156,303 @@ export default function RegisterPage() {
     }
   }
 
+  const inputClass =
+    "h-11 rounded-xl border-input bg-background/70 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background px-4 py-10">
+    <main className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-background px-4 py-10">
+      <div className="pointer-events-none absolute -top-32 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-teal-400/10 blur-3xl dark:bg-teal-400/5" />
+      <div className="pointer-events-none absolute -bottom-40 right-0 size-96 rounded-full bg-sky-400/10 blur-3xl dark:bg-sky-400/5" />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: "easeOut" }}
-        className="w-full max-w-md"
+        className="relative w-full max-w-2xl"
       >
-        <div className="rounded-[28px] border border-border bg-card p-6 shadow-sm sm:p-9">
+        <div className="overflow-hidden rounded-[28px] border border-border/70 bg-card/90 shadow-xl shadow-black/5 backdrop-blur-sm dark:border-border/60">
+          <div className="pointer-events-none h-1.5 bg-linear-to-r from-teal-500 via-emerald-500 to-sky-500" />
 
-          {/* Header */}
-          <div className="mb-7 text-center">
-
-            <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-teal-600 text-white shadow-lg shadow-teal-500/20">
-              <HeartPulse className="size-7" />
-            </div>
-
-            <div className="mb-2 flex items-center justify-center gap-2 text-xs font-bold tracking-[0.2em] text-teal-600">
-              <Sparkles className="size-4" />
-              JOIN HEALORA
-            </div>
-
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">
-              {t.register.title}
-            </h1>
-
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t.register.subtitle}
-            </p>
-
-          </div>
-
-          {/* Registration Form */}
-          <form onSubmit={onSubmit} className="space-y-5">
-
-            {/* Name */}
-            <div className="space-y-2">
-              <label
-                htmlFor="name"
-                className="text-sm font-semibold text-foreground"
-              >
-                {t.register.name}
-              </label>
-
-              <div className="relative">
-                <User className="absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-foreground" />
-
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t.register.namePlaceholder}
-                  className="h-12 w-full rounded-xl border border-input px-11 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:bg-muted/40"
-                  required
-                />
+          <div className="px-5 py-7 sm:px-9 sm:py-9">
+            {/* Header */}
+            <motion.div variants={fadeUp} initial="hidden" animate="show" className="mb-7 text-center">
+              <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-linear-to-br from-teal-400 to-teal-600 text-white shadow-lg shadow-teal-500/20">
+                <HeartPulse className="size-7" />
               </div>
-            </div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                {t.register.title}
+              </h1>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
+                {t.register.subtitle}
+              </p>
+            </motion.div>
 
-            {/* Email */}
-            <div className="space-y-2">
-              <label
-                htmlFor="email"
-                className="text-sm font-semibold text-foreground"
-              >
-                {t.register.email}
-              </label>
-
-              <div className="relative">
-                <Mail className="absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-foreground" />
-
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.register.emailPlaceholder}
-                  className="h-12 w-full rounded-xl border border-input px-11 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:bg-muted/40"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Password */}
-            <div className="space-y-2">
-              <label
-                htmlFor="password"
-                className="text-sm font-semibold text-foreground"
-              >
-                {t.register.password}
-              </label>
-
-              <div className="relative">
-                <LockKeyhole className="absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-foreground" />
-
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t.register.passwordPlaceholder}
-                  className="h-12 w-full rounded-xl border border-input px-11 pr-12 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:bg-muted/40"
-                  required
-                />
+            <form onSubmit={onSubmit} className="space-y-5">
+              {/* Role selection cards */}
+              <motion.div variants={fadeUp} initial="hidden" animate="show" className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t.register.role}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!isDoctor}
+                  onClick={() => setRole(ROLES.PATIENT)}
+                  className={cn(
+                    "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all duration-200",
+                    !isDoctor
+                      ? "border-teal-500 bg-teal-50/80 shadow-sm ring-1 ring-teal-500/20 dark:bg-teal-500/10"
+                      : "border-border bg-background/60 hover:border-teal-400/60 hover:bg-accent/40"
+                  )}
+                >
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", !isDoctor ? "bg-teal-600 text-white" : "bg-muted text-muted-foreground")}>
+                    <User className="size-4.5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-foreground">{t.register.rolePatient}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{t.register.rolePatientHint}</span>
+                  </span>
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground transition hover:text-teal-600"
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
-                >
-                  {showPassword ? (
-                    <EyeOff className="size-[18px]" />
-                  ) : (
-                    <Eye className="size-[18px]" />
+                  role="radio"
+                  aria-checked={isDoctor}
+                  onClick={() => setRole(ROLES.OPERATOR)}
+                  className={cn(
+                    "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all duration-200",
+                    isDoctor
+                      ? "border-teal-500 bg-teal-50/80 shadow-sm ring-1 ring-teal-500/20 dark:bg-teal-500/10"
+                      : "border-border bg-background/60 hover:border-teal-400/60 hover:bg-accent/40"
                   )}
-                </button>
-              </div>
-
-              <p className="text-xs text-muted-foreground">
-                {t.register.passwordHint}
-              </p>
-            </div>
-
-            {/* Role */}
-            <div className="space-y-2">
-              <label
-                htmlFor="role"
-                className="text-sm font-semibold text-foreground"
-              >
-                {t.register.role}
-              </label>
-
-              <div className="relative">
-                <Stethoscope className="absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-foreground" />
-
-                <select
-                  id="role"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as Role)}
-                  className="h-12 w-full appearance-none rounded-xl border border-input px-11 text-sm text-foreground outline-none transition-all focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:bg-muted/40 cursor-pointer"
                 >
-                  <option value={ROLES.PATIENT}>
-                    {t.register.rolePatient}
-                  </option>
-                  <option value={ROLES.OPERATOR}>
-                    {t.register.roleDoctor}
-                  </option>
-                </select>
-              </div>
-            </div>
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", isDoctor ? "bg-teal-600 text-white" : "bg-muted text-muted-foreground")}>
+                    <Stethoscope className="size-4.5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-foreground">{t.register.roleDoctor}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{t.register.roleDoctorHint}</span>
+                  </span>
+                </button>
+              </motion.div>
 
-            {/* Modern Profile Image Upload */}
-            <div className="space-y-2">
+              {/* Common fields */}
+              <motion.div variants={fadeUp} initial="hidden" animate="show" className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="name">{t.register.name} *</Label>
+                  <div className="relative">
+                    <User className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t.register.namePlaceholder} className={cn(inputClass, "pl-9")} required />
+                  </div>
+                </div>
 
-              <label className="text-sm font-semibold text-foreground">
-                {t.register.profileImageUrl}
-              </label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="email">{t.register.email} *</Label>
+                  <div className="relative">
+                    <Mail className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.register.emailPlaceholder} className={cn(inputClass, "pl-9")} required />
+                  </div>
+                </div>
 
-              <div className="relative">
+                <div className="space-y-1.5">
+                  <Label htmlFor="password">{t.register.password} *</Label>
+                  <div className="relative">
+                    <LockKeyhole className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t.register.passwordPlaceholder}
+                      className={cn(inputClass, "pl-9 pr-10")}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? t.register.hidePassword : t.register.showPassword}
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition hover:text-teal-600"
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">{t.register.passwordHint}</p>
+                </div>
 
+                <div className="space-y-1.5">
+                  <Label htmlFor="phone">{t.register.phone}</Label>
+                  <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.register.phonePlaceholder} className={inputClass} />
+                </div>
+              </motion.div>
+
+              {/* Profile image */}
+              <motion.div variants={fadeUp} initial="hidden" animate="show" className="space-y-1.5">
+                <Label>{t.register.profileImageUrl}</Label>
                 {profileImageUrl ? (
-
-                  /* Image Preview */
-                  <div className="flex items-center gap-4 rounded-2xl border border-border bg-teal-50/50 p-4 dark:bg-teal-950/20">
-
+                  <div className="flex items-center gap-3 rounded-2xl border border-teal-200/70 bg-teal-50/60 p-3 dark:border-teal-500/20 dark:bg-teal-500/10">
                     <Image
                       src={profileImageUrl}
                       alt="Profile preview"
-                      width={64}
-                      height={64}
-                      className="h-16 w-16 rounded-xl border border-border object-cover shadow-sm"
+                      width={56}
+                      height={56}
+                      unoptimized
+                      className="size-14 rounded-xl border border-border object-cover"
                     />
-
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-700 dark:text-teal-400">
+                      <p className="flex items-center gap-1.5 text-sm font-semibold text-teal-700 dark:text-teal-400">
                         <CheckCircle2 className="size-4" />
-                        Image uploaded
-                      </div>
-
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Your profile image is ready.
+                        {t.register.uploaded}
                       </p>
-
+                      <p className="mt-0.5 text-xs text-muted-foreground">{t.register.uploadedHint}</p>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="mt-2 text-xs font-semibold text-teal-600 hover:underline"
+                        className="mt-1 text-xs font-semibold text-teal-600 hover:underline"
                       >
-                        Change image
+                        {t.register.changeImage}
                       </button>
                     </div>
-
                     <button
                       type="button"
                       onClick={removeImage}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition hover:bg-destructive hover:text-white"
-                      aria-label="Remove image"
+                      aria-label={t.register.removeImage}
+                      className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-background text-muted-foreground transition hover:bg-rose-500 hover:text-white"
                     >
                       <X className="size-4" />
                     </button>
-
                   </div>
-
                 ) : (
-
-                  /* Upload Area */
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={imageUploading}
-                    className="group flex min-h-36 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-teal-50/40 px-4 py-5 text-center cursor-pointer transition-all hover:border-teal-500 hover:bg-teal-50/80 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-teal-950/10 dark:hover:bg-teal-950/30"
-                  >
-                    <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 transition-transform group-hover:scale-110">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input
+                      value={profileImageUrl}
+                      onChange={(e) => setProfileImageUrl(e.target.value)}
+                      placeholder={t.register.profileImagePlaceholder}
+                      className={inputClass}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={imageUploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-11 shrink-0 rounded-xl border-teal-200 bg-teal-50/60 px-4 font-semibold text-teal-700 hover:bg-teal-100 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300 dark:hover:bg-teal-500/20"
+                    >
                       {imageUploading ? (
-                        <Loader2 className="size-6 animate-spin" />
+                        <Loader2 className="size-4 animate-spin" />
                       ) : (
-                        <ImagePlus className="size-6" />
+                        <UploadCloud className="size-4" />
                       )}
-                    </div>
-
-                    <p className="text-sm font-semibold text-foreground">
-                      {imageUploading
-                        ? "Uploading image..."
-                        : "Upload your profile picture"}
-                    </p>
-
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Click to browse your device
-                    </p>
-
-                    <div className="mt-3 flex items-center gap-1 text-xs font-medium text-teal-600">
-                      <UploadCloud className="size-3.5" />
-                      Select Image
-                    </div>
-                  </button>
-
+                      {imageUploading ? t.register.uploading : t.register.upload}
+                    </Button>
+                  </div>
                 )}
-
                 <input
                   ref={fileInputRef}
-                  id="profileImage"
                   type="file"
                   accept="image/*"
                   onChange={handleImageChange}
                   className="hidden"
                   disabled={imageUploading}
                 />
+              </motion.div>
 
-              </div>
-            </div>
+              {/* Specialist credentials */}
+              <AnimatePresence initial={false}>
+                {isDoctor && (
+                  <motion.div
+                    key="specialist"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className="overflow-hidden"
+                  >
+                    <div className="rounded-2xl border border-teal-200/70 bg-teal-50/40 p-4 dark:border-teal-500/20 dark:bg-teal-500/[0.06] sm:p-5">
+                      <div className="mb-4 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-teal-700 uppercase dark:text-teal-400">
+                        <Stethoscope className="size-4" />
+                        {t.register.specialistCredentials}
+                      </div>
 
-            {/* Submit */}
-            <Button
-              type="submit"
-              disabled={loading || imageUploading}
-              className="h-12 w-full cursor-pointer rounded-xl bg-gradient-to-r from-teal-600 to-teal-500 text-sm font-semibold text-white shadow-lg shadow-teal-500/20 transition-all hover:from-teal-700 hover:to-teal-600 hover:shadow-teal-500/30 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  {t.register.loading}
-                </>
-              ) : (
-                <>
-                  <UserPlus className="mr-2 size-[18px]" />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="department">{t.register.department} *</Label>
+                          <select
+                            id="department"
+                            value={department}
+                            onChange={(e) => setDepartment(e.target.value)}
+                            className={cn(inputClass, "w-full cursor-pointer px-3")}
+                            required
+                          >
+                            <option value="">—</option>
+                            {t.register.departments.map((d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
 
-                  {t.register.submit}
-                </>
-              )}
-            </Button>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="specialtyTitle">{t.register.specialtyTitle}</Label>
+                          <Input id="specialtyTitle" value={specialtyTitle} onChange={(e) => setSpecialtyTitle(e.target.value)} placeholder={t.register.specialtyPlaceholder} className={inputClass} />
+                        </div>
 
-          </form>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="licenseNumber">{t.register.licenseNumber}</Label>
+                          <Input id="licenseNumber" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} placeholder={t.register.licensePlaceholder} className={inputClass} />
+                        </div>
 
-          {/* Login Link */}
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            {t.register.hasAccount}{" "}
-            <Link
-              href="/login"
-              className="font-semibold text-teal-600 transition hover:text-teal-700 hover:underline"
-            >
-              {t.register.login}
-            </Link>
-          </p>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="consultationFee">{t.register.consultationFee}</Label>
+                          <Input id="consultationFee" type="number" min="0" value={consultationFee} onChange={(e) => setConsultationFee(e.target.value)} placeholder={t.register.feePlaceholder} className={inputClass} />
+                        </div>
 
-          {/* Security Footer */}
-          <div className="mt-7 border-t border-border pt-5">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="clinicAffiliation">{t.register.clinicAffiliation}</Label>
+                          <div className="relative">
+                            <Building2 className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input id="clinicAffiliation" value={clinicAffiliation} onChange={(e) => setClinicAffiliation(e.target.value)} placeholder={t.register.clinicPlaceholder} className={cn(inputClass, "pl-9")} />
+                          </div>
+                        </div>
 
-            <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="city">{t.register.city}</Label>
+                          <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t.register.cityPlaceholder} className={inputClass} />
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <Button
+                type="submit"
+                disabled={loading || imageUploading}
+                className="h-12 w-full cursor-pointer rounded-xl bg-linear-to-r from-teal-600 to-emerald-600 text-sm font-semibold text-white shadow-lg shadow-teal-600/20 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-teal-600/25 disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    {t.register.loading}
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="mr-2 size-4" />
+                    {t.register.submit}
+                  </>
+                )}
+              </Button>
+            </form>
+
+            <p className="mt-5 text-center text-sm text-muted-foreground">
+              {t.register.hasAccount}{" "}
+              <Link href="/login" className="font-semibold text-teal-600 transition hover:text-teal-700 hover:underline">
+                {t.register.login}
+              </Link>
+            </p>
+
+            <div className="mt-6 flex items-center justify-center gap-2 border-t border-border pt-5 text-xs text-muted-foreground">
               <ShieldCheck className="size-4 text-teal-600" />
               Secure access to your healthcare account
             </div>
-
           </div>
-
         </div>
-     
       </motion.div>
     </main>
   )
