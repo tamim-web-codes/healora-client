@@ -19,12 +19,15 @@ import * as React from "react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useLanguage } from "@/components/language-provider"
+import { UserMenu } from "@/components/user-menu"
+import { authClient } from "@/lib/auth-client"
 import { languages, type Lang } from "@/lib/i18n/translations"
 import { cn } from "@/lib/utils"
 
 export function Navbar() {
   const { resolvedTheme, setTheme } = useTheme()
   const { lang, setLang, t } = useLanguage()
+  const { data: session, isPending } = authClient.useSession()
 
   const [mounted, setMounted] = React.useState(false)
   const [open, setOpen] = React.useState(false)
@@ -45,6 +48,7 @@ export function Navbar() {
   }, [])
 
   const isDark = mounted && resolvedTheme === "dark"
+  const user = session?.user
 
   const navLinks = [
     { label: t.nav.home, href: "/" },
@@ -167,23 +171,31 @@ export function Navbar() {
 
           {/* Desktop Authentication */}
           <div className="hidden items-center gap-2 sm:flex">
-            <Link
-              href="/login"
-              className={cn(
-                buttonVariants({ variant: "ghost" }),
-                "h-10 cursor-pointer rounded-full px-4 font-semibold text-muted-foreground transition-all hover:bg-teal-500/10 hover:text-teal-600"
-              )}
-            >
-              {t.nav.login}
-            </Link>
+            {isPending ? (
+              <div className="size-10 animate-pulse rounded-full bg-muted" />
+            ) : user ? (
+              <UserMenu user={user} />
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "h-10 cursor-pointer rounded-full px-4 font-semibold text-muted-foreground transition-all hover:bg-teal-500/10 hover:text-teal-600"
+                  )}
+                >
+                  {t.nav.login}
+                </Link>
 
-            <Link
-              href="/register"
-              className="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-teal-600 px-5 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-700 hover:shadow-xl hover:shadow-teal-600/30 active:translate-y-0"
-            >
-              {t.nav.register}
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+                <Link
+                  href="/register"
+                  className="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-teal-600 px-5 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-700 hover:shadow-xl hover:shadow-teal-600/30"
+                >
+                  {t.nav.register}
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -253,34 +265,36 @@ export function Navbar() {
                   </Link>
                 </motion.div>
               ))}
+              {/* Mobile Auth */}
+              <div className="mt-3 border-t border-border/50 pt-4">
+                {isPending ? (
+                  <div className="size-10 animate-pulse rounded-full bg-muted" />
+                ) : user ? (
+                  <UserMenu user={user} mobile />
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Link
+                      href="/login"
+                      onClick={() => setOpen(false)}
+                      className={cn(
+                        buttonVariants({ variant: "outline" }),
+                        "h-11 cursor-pointer rounded-full font-bold"
+                      )}
+                    >
+                      {t.nav.login}
+                    </Link>
 
-              {/* Mobile Auth Buttons */}
-              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border/50 pt-4">
-                <Link
-                  href="/login"
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    buttonVariants({ variant: "outline" }),
-                    "h-11 cursor-pointer rounded-full font-bold"
-                  )}
-                >
-                  {t.nav.login}
-                </Link>
-
-                <Link
-                  href="/register"
-                  onClick={() => setOpen(false)}
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-teal-600 px-4 text-sm font-bold text-white shadow-md shadow-teal-600/20 transition-colors hover:bg-teal-700"
-                >
-                  {t.nav.register}
-                  <ArrowRight className="size-4" />
-                </Link>
+                    <Link
+                      href="/register"
+                      onClick={() => setOpen(false)}
+                      className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-teal-600 px-4 text-sm font-bold text-white shadow-md shadow-teal-600/20 transition-colors hover:bg-teal-700"
+                    >
+                      {t.nav.register}
+                      <ArrowRight className="size-4" />
+                    </Link>
+                  </div>
+                )}
               </div>
-
-              {/* Mobile Footer */}
-              <p className="mt-4 text-center text-[11px] text-muted-foreground">
-                © {new Date().getFullYear()} Healora Health. All rights reserved.
-              </p>
             </nav>
           </motion.div>
         )}

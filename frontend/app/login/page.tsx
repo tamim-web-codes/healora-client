@@ -201,7 +201,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="group h-12 w-full cursor-pointer rounded-xl bg-teal-600 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-700 hover:shadow-xl hover:shadow-teal-600/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group h-12 w-full cursor-pointer rounded-xl bg-teal-600 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-teal-700 hover:shadow-xl hover:shadow-teal-600/25 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -276,10 +276,6 @@ export default function LoginPage() {
               Secure access to your healthcare account
             </div>
           </div>
-
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Healora Health. All rights reserved.
-          </p>
         </motion.section>
       </div>
     </main>

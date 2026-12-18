@@ -148,7 +148,7 @@ export default function RegisterPage() {
         transition={{ duration: 0.45, ease: "easeOut" }}
         className="w-full max-w-md"
       >
-        <div className="rounded-[28px] border border-foreground/80 bg-card p-6 shadow-sm sm:p-9">
+        <div className="rounded-[28px] border border-border bg-card p-6 shadow-sm sm:p-9">
 
           {/* Header */}
           <div className="mb-7 text-center">
@@ -306,12 +306,14 @@ export default function RegisterPage() {
                 {profileImageUrl ? (
 
                   /* Image Preview */
-                  <div className="flex items-center gap-4 rounded-2xl border border-teal-500/30 bg-teal-50/50 p-4 dark:bg-teal-950/20">
+                  <div className="flex items-center gap-4 rounded-2xl border border-border bg-teal-50/50 p-4 dark:bg-teal-950/20">
 
                     <Image
                       src={profileImageUrl}
                       alt="Profile preview"
-                      className="size-16 rounded-xl border border-border object-cover shadow-sm"
+                      width={64}
+                      height={64}
+                      className="h-16 w-16 rounded-xl border border-border object-cover shadow-sm"
                     />
 
                     <div className="min-w-0 flex-1">
@@ -351,7 +353,7 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={imageUploading}
-                    className="group flex min-h-36 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-teal-500/40 bg-teal-50/40 px-4 py-5 text-center cursor-pointer transition-all hover:border-teal-500 hover:bg-teal-50/80 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-teal-950/10 dark:hover:bg-teal-950/30"
+                    className="group flex min-h-36 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-teal-50/40 px-4 py-5 text-center cursor-pointer transition-all hover:border-teal-500 hover:bg-teal-50/80 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-teal-950/10 dark:hover:bg-teal-950/30"
                   >
                     <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 transition-transform group-hover:scale-110">
                       {imageUploading ? (
@@ -406,7 +408,7 @@ export default function RegisterPage() {
               ) : (
                 <>
                   <UserPlus className="mr-2 size-[18px]" />
-                
+
                   {t.register.submit}
                 </>
               )}
@@ -436,12 +438,7 @@ export default function RegisterPage() {
           </div>
 
         </div>
-
-        {/* Copyright */}
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          © 2026 Healora Health. All rights reserved.
-        </p>
-
+     
       </motion.div>
     </main>
   )

@@ -98,7 +98,7 @@ export function Banner() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="mb-7 inline-flex items-center gap-2 rounded-full border border-teal-300/30 bg-teal-400/10 px-4 py-2 text-sm font-medium text-teal-300 backdrop-blur-md"
+            className="mb-7 inline-flex items-center gap-2 rounded-full border border-border/30 bg-teal-400/10 px-4 py-2 text-sm font-medium text-teal-300 backdrop-blur-md"
           >
             <HeartPulse className="size-4" />
             {t.hero.badge}
@@ -284,7 +284,7 @@ export function Banner() {
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1px solid rgba(94, 234, 212, 0.35);
+          border: 1px solid rgba(226, 232, 240, 0.25);
           border-radius: 10px;
           color: white;
           background: linear-gradient(135deg, #0d9488, #0891b2);
