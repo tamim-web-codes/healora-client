@@ -21,6 +21,7 @@ import { toast } from "sonner"
 import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import Image from "next/image"
 
 export default function LoginPage() {
   const { t } = useLanguage()
@@ -109,8 +110,17 @@ export default function LoginPage() {
             {/* Card Header */}
             <div className="mb-8 text-center">
 
-              <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-600 text-white shadow-lg shadow-teal-600/20">
-                <HeartPulse className="size-7" />
+              <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl ">
+                <div className="relative flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-teal-600 shadow-lg shadow-teal-600/20 ring-1 ring-teal-500/20 transition duration-300 group-hover:scale-105 group-hover:shadow-teal-500/30">
+                  <Image
+                    src="/healora-icon.jfif"
+                    alt="Healora Health logo"
+                    fill
+                    className="object-cover"
+                    sizes="44px"
+                    priority
+                  />
+                </div>
               </div>
 
               <div className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-teal-600">
@@ -212,7 +222,7 @@ export default function LoginPage() {
                   <span className="flex items-center gap-2">
                     <LogIn className="size-[18px]" />
                     {t.login.submit}
-                    
+
                   </span>
                 )}
               </Button>

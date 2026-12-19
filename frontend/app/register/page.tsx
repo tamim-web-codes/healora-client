@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  HeartPulse,
   Loader2,
   LockKeyhole,
   Mail,
@@ -56,6 +55,7 @@ export default function RegisterPage() {
   // Specialist credentials (UI captured; persisted once doctor onboarding API is wired)
   const [department, setDepartment] = React.useState("")
   const [specialtyTitle, setSpecialtyTitle] = React.useState("")
+  const [bio, setBio] = React.useState("")
   const [licenseNumber, setLicenseNumber] = React.useState("")
   const [licenseDocumentUrl, setLicenseDocumentUrl] = React.useState("")
   const [licenseUploading, setLicenseUploading] = React.useState(false)
@@ -188,6 +188,7 @@ export default function RegisterPage() {
                 image: profileImageUrl,
                 department,
                 specialtyTitle: specialtyTitle.trim(),
+                bio: bio.trim(),
                 licenseNumber: licenseNumber.trim(),
                 licenseDocumentUrl: licenseDocumentUrl.trim(),
                 consultationFee: Number(consultationFee) || 0,
@@ -249,8 +250,17 @@ export default function RegisterPage() {
           <div className="px-5 py-7 sm:px-9 sm:py-9">
             {/* Header */}
             <motion.div variants={fadeUp} initial="hidden" animate="show" className="mb-7 text-center">
-              <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-linear-to-br from-teal-400 to-teal-600 text-white shadow-lg shadow-teal-500/20">
-                <HeartPulse className="size-7" />
+              <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl shadow-lg shadow-teal-500/20">
+                <div className="relative flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-teal-600 shadow-lg shadow-teal-600/20 ring-1 ring-teal-500/20 transition duration-300 group-hover:scale-105 group-hover:shadow-teal-500/30">
+                  <Image
+                    src="/healora-icon.jfif"
+                    alt="Healora Health logo"
+                    fill
+                    className="object-cover"
+                    sizes="44px"
+                    priority
+                  />
+                </div>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {t.register.title}
@@ -429,7 +439,7 @@ export default function RegisterPage() {
               <AnimatePresence initial={false}>
                 {isDoctor && (
                   <motion.div
-                    key="specialist"
+                    key="specialis"
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
@@ -449,10 +459,10 @@ export default function RegisterPage() {
                             id="department"
                             value={department}
                             onChange={(e) => setDepartment(e.target.value)}
-                            className={cn(inputClass, "w-full cursor-pointer px-3")}
+                            className={cn(inputClass, "w-full cursor-pointer border border-teal-200/70 px-3")}
                             required
                           >
-                            <option value="">—</option>
+                            <option value="">Category</option>
                             {t.register.departments.map((d) => (
                               <option key={d} value={d}>
                                 {d}
@@ -464,6 +474,19 @@ export default function RegisterPage() {
                         <div className="space-y-1.5">
                           <Label htmlFor="specialtyTitle">{t.register.specialtyTitle}</Label>
                           <Input id="specialtyTitle" value={specialtyTitle} onChange={(e) => setSpecialtyTitle(e.target.value)} placeholder={t.register.specialtyPlaceholder} className={inputClass} />
+                        </div>
+
+                        <div className="space-y-1.5 sm:col-span-2">
+                          <Label htmlFor="bio">{t.register.bio}</Label>
+                          <textarea
+                            id="bio"
+                            value={bio}
+                            onChange={(e) => setBio(e.target.value)}
+                            placeholder={t.register.bioPlaceholder}
+
+                            rows={4}
+                            className={cn(inputClass, "h-32 w-full resize-y px-3 border border-teal-200/70 py-2.5 sm:h-36")}
+                          />
                         </div>
 
                         <div className="space-y-1.5">
