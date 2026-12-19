@@ -3,6 +3,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Languages,
@@ -25,6 +26,7 @@ import { languages, type Lang } from "@/lib/i18n/translations"
 import { cn } from "@/lib/utils"
 
 export function Navbar() {
+  const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const { lang, setLang, t } = useLanguage()
   const { data: session, isPending } = authClient.useSession()
@@ -49,6 +51,8 @@ export function Navbar() {
 
   const isDark = mounted && resolvedTheme === "dark"
   const user = session?.user
+
+  if (pathname.startsWith("/dashboard")) return null
 
   const navLinks = [
     { label: t.nav.home, href: "/" },

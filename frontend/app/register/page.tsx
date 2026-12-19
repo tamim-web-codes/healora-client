@@ -37,6 +37,8 @@ const fadeUp: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
 }
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+
 export default function RegisterPage() {
   const { t } = useLanguage()
   const router = useRouter()
@@ -55,11 +57,14 @@ export default function RegisterPage() {
   const [department, setDepartment] = React.useState("")
   const [specialtyTitle, setSpecialtyTitle] = React.useState("")
   const [licenseNumber, setLicenseNumber] = React.useState("")
+  const [licenseDocumentUrl, setLicenseDocumentUrl] = React.useState("")
+  const [licenseUploading, setLicenseUploading] = React.useState(false)
   const [consultationFee, setConsultationFee] = React.useState("")
   const [clinicAffiliation, setClinicAffiliation] = React.useState("")
   const [city, setCity] = React.useState("")
 
   const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const licenseFileInputRef = React.useRef<HTMLInputElement>(null)
   const isDoctor = role === ROLES.OPERATOR
 
   function validatePassword(value: string) {
@@ -102,6 +107,39 @@ export default function RegisterPage() {
     toast.success(t.register.removeImage)
   }
 
+  async function handleLicenseDocumentChange(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith("image/")) {
+      toast.error(t.register.imageInvalid)
+      e.target.value = ""
+      return
+    }
+
+    setLicenseUploading(true)
+    try {
+      const formData = new FormData()
+      formData.append("image", file)
+      const result = await uploadImage(formData)
+
+      if (!result.url) {
+        toast.error(result.error || t.register.imageFailed)
+        return
+      }
+
+      setLicenseDocumentUrl(result.url)
+      toast.success(t.register.licenseDocumentUploaded)
+    } catch {
+      toast.error(t.register.imageFailed)
+    } finally {
+      setLicenseUploading(false)
+      e.target.value = ""
+    }
+  }
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -122,7 +160,7 @@ export default function RegisterPage() {
 
     setLoading(true)
     try {
-      const { error } = await authClient.signUp.email({
+      const { data, error } = await authClient.signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -135,6 +173,40 @@ export default function RegisterPage() {
         return
       }
 
+      if (isDoctor) {
+        const userId = data?.user?.id
+        if (userId) {
+          try {
+            const res = await fetch(`${API_URL}/api/doctors`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId,
+                name: name.trim(),
+                email: email.trim(),
+                phone: phone.trim(),
+                image: profileImageUrl,
+                department,
+                specialtyTitle: specialtyTitle.trim(),
+                licenseNumber: licenseNumber.trim(),
+                licenseDocumentUrl: licenseDocumentUrl.trim(),
+                consultationFee: Number(consultationFee) || 0,
+                clinicAffiliation: clinicAffiliation.trim(),
+                city: city.trim(),
+              }),
+            })
+            const json = (await res.json()) as { ok?: boolean }
+            if (!res.ok || !json.ok) {
+              toast.error(t.register.profileSaveFailed)
+            }
+          } catch {
+            toast.error(t.register.profileSaveFailed)
+          }
+        } else {
+          toast.error(t.register.profileSaveFailed)
+        }
+      }
+
       toast.success(t.register.success)
       setName("")
       setEmail("")
@@ -144,6 +216,7 @@ export default function RegisterPage() {
       setDepartment("")
       setSpecialtyTitle("")
       setLicenseNumber("")
+      setLicenseDocumentUrl("")
       setConsultationFee("")
       setClinicAffiliation("")
       setCity("")
@@ -415,6 +488,58 @@ export default function RegisterPage() {
                           <Label htmlFor="city">{t.register.city}</Label>
                           <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t.register.cityPlaceholder} className={inputClass} />
                         </div>
+
+                        <div className="space-y-1.5 sm:col-span-2">
+                          <Label htmlFor="licenseDocumentUrl">
+                            {t.register.licenseDocumentUrl}
+                          </Label>
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <Input
+                              id="licenseDocumentUrl"
+                              type="url"
+                              value={licenseDocumentUrl}
+                              onChange={(e) => setLicenseDocumentUrl(e.target.value)}
+                              placeholder={t.register.licenseDocumentPlaceholder}
+                              className={inputClass}
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={licenseUploading}
+                              onClick={() => licenseFileInputRef.current?.click()}
+                              className="h-11 shrink-0 rounded-xl border-teal-200 bg-teal-50/60 px-4 font-semibold text-teal-700 hover:bg-teal-100 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300 dark:hover:bg-teal-500/20"
+                            >
+                              {licenseUploading ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : (
+                                <UploadCloud className="size-4" />
+                              )}
+                              {licenseUploading
+                                ? t.register.uploading
+                                : t.register.upload}
+                            </Button>
+                            {licenseDocumentUrl && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={t.register.removeDocument}
+                                onClick={() => setLicenseDocumentUrl("")}
+                                className="h-11 w-11 shrink-0 rounded-xl text-muted-foreground hover:text-rose-600"
+                              >
+                                <X className="size-4" />
+                              </Button>
+                            )}
+                          </div>
+                          <input
+                            ref={licenseFileInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleLicenseDocumentChange}
+                            className="hidden"
+                            disabled={licenseUploading}
+                          />
+                        </div>
                       </div>
                     </div>
                   </motion.div>
@@ -423,7 +548,7 @@ export default function RegisterPage() {
 
               <Button
                 type="submit"
-                disabled={loading || imageUploading}
+                disabled={loading || imageUploading || licenseUploading}
                 className="h-12 w-full cursor-pointer rounded-xl bg-linear-to-r from-teal-600 to-emerald-600 text-sm font-semibold text-white shadow-lg shadow-teal-600/20 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-teal-600/25 disabled:opacity-60"
               >
                 {loading ? (
