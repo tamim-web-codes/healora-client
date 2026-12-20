@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BadgeCheck,
+  Bookmark,
   Building2,
   CalendarDays,
   Check,
@@ -19,6 +20,7 @@ import {
   MapPin,
   ShieldCheck,
   Sparkles,
+  Star,
   Stethoscope,
   UserRound,
   Video,
@@ -46,6 +48,8 @@ interface Doctor {
   clinicAffiliation: string;
   city: string;
   isVerified?: boolean;
+  rating?: number;
+  ratingCount?: number;
 }
 
 interface Slot {
@@ -70,7 +74,12 @@ export default function DoctorDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [myRating, setMyRating] = useState<number | null>(null);
+  const [ratingBusy, setRatingBusy] = useState(false);
+  const [ratingHover, setRatingHover] = useState(0);
   const { data: session } = authClient.useSession();
+  const isPatient = session?.user?.role === ROLES.PATIENT;
 
   useEffect(() => {
     if (!userId) return;
@@ -105,6 +114,138 @@ export default function DoctorDetailsPage() {
     fetchData();
     return () => controller.abort();
   }, [userId, details.notFoundDescription, details.notFoundTitle]);
+
+  useEffect(() => {
+    if (!isPatient || !userId) return;
+    let active = true;
+
+    void (async () => {
+      try {
+        const savedResponse = await fetch(
+          `${API_URL}/api/patients/saved-specialists`,
+          { credentials: "include", cache: "no-store" }
+        );
+        const savedData = await savedResponse.json();
+        if (
+          active &&
+          savedResponse.ok &&
+          savedData.ok &&
+          Array.isArray(savedData.data)
+        ) {
+          setSaved(savedData.data.map(String).includes(userId));
+        }
+
+        const ratingResponse = await fetch(
+          `${API_URL}/api/patients/ratings?doctorId=${encodeURIComponent(userId)}`,
+          { credentials: "include", cache: "no-store" }
+        );
+        const ratingData = await ratingResponse.json();
+        if (active && ratingResponse.ok && ratingData.ok) {
+          setMyRating(ratingData.rating ?? null);
+        }
+      } catch {
+        // Keep the page usable if the interaction API is unavailable.
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [isPatient, userId]);
+
+  function requirePatientAction() {
+    if (!session?.user) {
+      window.location.href = `/login?callbackUrl=${encodeURIComponent(
+        `/specialists/${userId}`
+      )}`;
+      return false;
+    }
+    if (!isPatient) {
+      toast.error("Only patients can save or rate specialists.");
+      return false;
+    }
+    return true;
+  }
+
+  async function toggleSave() {
+    if (!requirePatientAction()) return;
+    const nextSaved = !saved;
+    setSaved(nextSaved);
+    try {
+      const response = await fetch(
+        `${API_URL}/api/patients/saved-specialists${
+          nextSaved ? "" : `/${encodeURIComponent(userId)}`
+        }`,
+        {
+          method: nextSaved ? "POST" : "DELETE",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: nextSaved ? JSON.stringify({ doctorId: userId }) : undefined,
+        }
+      );
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        throw new Error(data.message ?? "Unable to update saved specialists.");
+      }
+      setSaved(Boolean(data.saved));
+      toast.success(
+        nextSaved ? "Specialist saved." : "Removed from saved specialists."
+      );
+    } catch (err) {
+      setSaved(saved);
+      toast.error(
+        err instanceof Error ? err.message : "Unable to save this specialist."
+      );
+    }
+  }
+
+  async function submitRating(value: number) {
+    if (!requirePatientAction()) return;
+    if (myRating !== null) {
+      toast.error("You have already rated this specialist.");
+      return;
+    }
+    if (!Number.isInteger(value) || value < 1 || value > 5) return;
+
+    setRatingBusy(true);
+    try {
+      const response = await fetch(`${API_URL}/api/patients/ratings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ doctorId: userId, rating: value }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        throw new Error(data.message ?? "Unable to submit your rating.");
+      }
+      setMyRating(value);
+      toast.success("Thank you for your rating!");
+
+      const refresh = await fetch(
+        `${API_URL}/api/doctors/${encodeURIComponent(userId)}/details`,
+        { cache: "no-store" }
+      );
+      const refreshData = await refresh.json();
+      if (refresh.ok && refreshData.ok) {
+        setDoctor((prev) =>
+          prev
+            ? {
+                ...prev,
+                rating: refreshData.data.doctor.rating,
+                ratingCount: refreshData.data.doctor.ratingCount,
+              }
+            : prev
+        );
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Unable to submit your rating."
+      );
+    } finally {
+      setRatingBusy(false);
+    }
+  }
 
   const allSlots = useMemo(
     () =>
@@ -237,14 +378,53 @@ export default function DoctorDetailsPage() {
                       {details.verified}
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => void toggleSave()}
+                    disabled={
+                      session?.user !== undefined && !isPatient
+                    }
+                    title={
+                      session?.user && !isPatient
+                        ? "Only patients can save specialists"
+                        : undefined
+                    }
+                    className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shadow-sm transition hover:border-teal-300 hover:text-teal-700 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <Bookmark
+                      size={14}
+                      className={saved ? "fill-teal-600 text-teal-600" : ""}
+                    />
+                    {saved ? "Saved" : "Save"}
+                  </button>
                 </div>
 
-                <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                  {t.specialists.doctorPrefix} {doctor.name.replace(/^Dr\.?\s*/i, "")}
-                </h2>
-                <p className="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-                  {doctor.specialtyTitle}
-                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                      {t.specialists.doctorPrefix}{" "}
+                      {doctor.name.replace(/^Dr\.?\s*/i, "")}
+                    </h2>
+                    <p className="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
+                      {doctor.specialtyTitle}
+                    </p>
+                  </div>
+                  <div
+                    className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-amber-700 shadow-sm dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"
+                    title={`${doctor.ratingCount ?? 0} rating(s)`}
+                  >
+                    <Star
+                      size={18}
+                      className="fill-amber-400 text-amber-400"
+                    />
+                    <span className="text-sm font-black">
+                      {(doctor.rating ?? 0).toFixed(1)}
+                    </span>
+                    <span className="text-[11px] font-bold text-amber-700/70 dark:text-amber-300/70">
+                      ({doctor.ratingCount ?? 0})
+                    </span>
+                  </div>
+                </div>
 
                 <div className="mt-6 grid gap-3 sm:grid-cols-2">
                   <Info
@@ -311,11 +491,73 @@ export default function DoctorDetailsPage() {
                 subtitle={details.reviewsSubtitle}
                 title={details.reviewsTitle}
               />
-              <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-5 py-8 text-center dark:border-slate-700 dark:bg-slate-800/40">
-                <UserRound className="mx-auto size-8 text-slate-400" />
-                <p className="mt-3 text-sm font-semibold text-slate-500 dark:text-slate-400">
-                  {details.noReviews}
-                </p>
+              <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-700 dark:bg-slate-800/40">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-sm font-black text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                    <Star size={16} className="fill-amber-400 text-amber-400" />
+                    {(doctor.rating ?? 0).toFixed(1)}
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      Patient ratings
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {doctor.ratingCount ?? 0} rating(s)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700">
+                  <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    {myRating !== null
+                      ? `You rated ${myRating}/5`
+                      : "Rate this specialist"}
+                  </p>
+                  <div className="mt-2 flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((value) => {
+                      const highlighted =
+                        (ratingHover || (myRating ?? 0)) >= value;
+                      const disabled =
+                        !isPatient || myRating !== null || ratingBusy;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          disabled={disabled}
+                          onMouseEnter={() => setRatingHover(value)}
+                          onMouseLeave={() => setRatingHover(0)}
+                          onClick={() => void submitRating(value)}
+                          aria-label={`Rate ${value} star${value > 1 ? "s" : ""}`}
+                          className={cn(
+                            "grid size-9 place-items-center rounded-lg transition disabled:cursor-not-allowed",
+                            disabled
+                              ? "opacity-60"
+                              : "hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                          )}
+                        >
+                          <Star
+                            size={22}
+                            className={
+                              highlighted
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-300 dark:text-slate-600"
+                            }
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!isPatient && (
+                    <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      Only patients can rate specialists.
+                    </p>
+                  )}
+                  {myRating !== null && (
+                    <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      One rating per patient — thank you for your feedback.
+                    </p>
+                  )}
+                </div>
               </div>
             </section>
           </div>

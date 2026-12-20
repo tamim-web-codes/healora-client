@@ -15,6 +15,7 @@ import {
   Loader2,
   MapPin,
   Search,
+  Star,
   Stethoscope,
   WalletCards,
   RotateCcw,
@@ -43,6 +44,7 @@ type DoctorProfile = {
   // Optional fields for sorting
   rating?: number
   averageRating?: number
+  ratingCount?: number
   experience?: number
   experienceYears?: number
   yearsOfExperience?: number
@@ -630,6 +632,14 @@ function SpecialistsPage() {
                             <span>{t.specialists.verifiedBadge}</span>
                           </span>
                         )}
+
+                        <span
+                          title={`${doctor.ratingCount ?? 0} rating(s)`}
+                          className="mt-1 ml-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-black text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+                        >
+                          <Star className="size-3 shrink-0 fill-amber-400 text-amber-400" />
+                          {getDoctorRating(doctor).toFixed(1)}
+                        </span>
                       </div>
                     </div>
 
