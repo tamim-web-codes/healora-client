@@ -27,6 +27,9 @@ import {
 
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/language-provider";
+import { authClient } from "@/lib/auth-client";
+import { ROLES } from "@/lib/roles";
+import { toast } from "sonner";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -66,6 +69,8 @@ export default function DoctorDetailsPage() {
   const [selectedSlot, setSelectedSlot] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const { data: session } = authClient.useSession();
 
   useEffect(() => {
     if (!userId) return;
@@ -481,16 +486,48 @@ export default function DoctorDetailsPage() {
                   </div>
                 </div>
 
-                <Link
-                  href={
-                    selected
-                      ? `/login?callbackUrl=${encodeURIComponent(
-                          `/specialists/${doctor.userId}`,
-                        )}`
-                      : "#"
-                  }
-                  onClick={(event) => {
-                    if (!selected) event.preventDefault();
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!selected || bookingLoading) return
+
+                    if (!session?.user) {
+                      window.location.href = `/login?callbackUrl=${encodeURIComponent(
+                        `/specialists/${doctor.userId}`,
+                      )}`
+                      return
+                    }
+
+                    if (session.user.role !== ROLES.PATIENT) {
+                      toast.error("Only patients can book appointments.")
+                      return
+                    }
+
+                    setBookingLoading(true)
+                    try {
+                      const response = await fetch(
+                        `${API_URL}/api/payments/checkout-session`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          credentials: "include",
+                          body: JSON.stringify({
+                            doctorId: doctor.userId,
+                            slotId: selected.id,
+                          }),
+                        },
+                      )
+                      const data = await response.json()
+                      if (!response.ok || !data.url) {
+                        toast.error(data.message || "Unable to start payment.")
+                        return
+                      }
+                      window.location.assign(data.url)
+                    } catch {
+                      toast.error("Unable to start payment.")
+                    } finally {
+                      setBookingLoading(false)
+                    }
                   }}
                   aria-disabled={!selected}
                   className={cn(
@@ -501,9 +538,9 @@ export default function DoctorDetailsPage() {
                   )}
                 >
                   <HeartPulse size={17} />
-                  {details.continueBooking}
+                  {bookingLoading ? "Opening Stripe..." : details.continueBooking}
                   {selected && <ArrowUpRight size={17} />}
-                </Link>
+                </button>
 
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-[10px] font-medium text-slate-400">
                   <ShieldCheck size={13} />
