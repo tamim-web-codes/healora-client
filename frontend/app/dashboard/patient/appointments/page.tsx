@@ -1,16 +1,24 @@
+
 "use client"
 
 import * as React from "react"
 import Link from "next/link"
 import {
   Activity,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Loader2,
+  Clock3,
+  CreditCard,
+  MapPin,
   Plus,
   Search,
   Trash2,
   Video,
+  Loader2,
+  Stethoscope,
+  ArrowUpRight,
+  RefreshCw,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -19,25 +27,22 @@ import { usePatientAppointments } from "@/hooks/use-patient-appointments"
 import { cn } from "@/lib/utils"
 
 const badgeStyles: Record<string, string> = {
-  Paid: "bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20",
-  Unpaid: "bg-amber-50 text-amber-700 ring-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20",
-  Cancelled: "bg-rose-50 text-rose-700 ring-rose-200/80 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20",
-  Refunded: "bg-sky-50 text-sky-700 ring-sky-200/80 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20",
-  Pending:
-    "bg-amber-50 text-amber-700 ring-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20",
-  Confirmed:
-    "bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20",
-  Completed:
-    "bg-sky-50 text-sky-700 ring-sky-200/80 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20",
+  Paid: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20",
+  Unpaid: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20",
+  Cancelled: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20",
+  Refunded: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20",
+  Pending: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20",
+  Confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20",
+  Completed: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20",
 }
 
 function Badge({ label }: { label: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset",
+        "inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ring-inset",
         badgeStyles[label] ??
-          "bg-slate-50 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+        "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
       )}
     >
       {label}
@@ -45,18 +50,102 @@ function Badge({ label }: { label: string }) {
   )
 }
 
+function getPaymentLabel(status: string) {
+  switch (status) {
+    case "paid":
+      return "Paid"
+    case "unpaid":
+      return "Unpaid"
+    case "refund_requested":
+      return "Refunded"
+    case "cancelled":
+      return "Cancelled"
+    default:
+      return status
+  }
+}
+
+function AppointmentActions({
+  apt,
+  cancellingId,
+  onCancel,
+}: {
+  apt: any
+  cancellingId: string | null
+  onCancel: (id: string) => void
+}) {
+  const canCancel =
+    apt.status === "Pending" || apt.status === "Confirmed"
+
+  const canJoin =
+    apt.status === "Confirmed" &&
+    apt.mode === "Online" &&
+    Boolean(apt.meetLink)
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {canJoin && (
+        <a
+          href={apt.meetLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 hover:shadow-md"
+        >
+          <Video className="size-3.5" />
+          Join Meeting
+          <ArrowUpRight className="size-3" />
+        </a>
+      )}
+
+      {apt.status === "Confirmed" &&
+        apt.mode === "Online" &&
+        !apt.meetLink && (
+          <span className="text-[11px] font-medium text-amber-600">
+            Meeting link unavailable
+          </span>
+        )}
+
+      {canCancel && (
+        <button
+          type="button"
+          disabled={cancellingId === apt.id}
+          onClick={() => onCancel(apt.id)}
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/30"
+        >
+          {cancellingId === apt.id ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Trash2 className="size-3.5" />
+          )}
+          Cancel
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function PatientAppointmentsPage() {
   const { t } = useLanguage()
-  const { appointments, loading, error, refresh, cancelAppointment } =
-    usePatientAppointments()
+
+  const {
+    appointments,
+    loading,
+    error,
+    refresh,
+    cancelAppointment,
+  } = usePatientAppointments()
+
   const [query, setQuery] = React.useState("")
   const [pageSize, setPageSize] = React.useState(10)
   const [page, setPage] = React.useState(1)
-  const [cancellingId, setCancellingId] = React.useState<string | null>(null)
+  const [cancellingId, setCancellingId] =
+    React.useState<string | null>(null)
 
   const filtered = React.useMemo(() => {
     const needle = query.trim().toLowerCase()
+
     if (!needle) return appointments
+
     return appointments.filter((apt) =>
       [
         apt.doctorName,
@@ -72,42 +161,181 @@ export default function PatientAppointmentsPage() {
     )
   }, [appointments, query])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filtered.length / pageSize)
+  )
+
   const currentPage = Math.min(page, totalPages)
+
   const visible = filtered.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   )
 
+  const stats = React.useMemo(
+    () => ({
+      total: appointments.length,
+      confirmed: appointments.filter(
+        (apt) => apt.status === "Confirmed"
+      ).length,
+      pending: appointments.filter(
+        (apt) => apt.status === "Pending"
+      ).length,
+      completed: appointments.filter(
+        (apt) => apt.status === "Completed"
+      ).length,
+    }),
+    [appointments]
+  )
+
   async function handleCancel(id: string) {
     setCancellingId(id)
+
     try {
       const message = await cancelAppointment(id)
       toast.success(message)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Unable to cancel appointment.")
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Unable to cancel appointment."
+      )
     } finally {
       setCancellingId(null)
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f9fa] px-4 py-8 text-slate-900 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#f5f8fa] px-4 py-7 text-slate-900 dark:bg-[#080f1c] dark:text-white sm:px-6 lg:px-8 lg:py-10">
+
       <div className="mx-auto max-w-[1240px]">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+
+        {/* Header */}
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+
           <div>
-            <h1 className="text-2xl font-black tracking-tight">My Appointments</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Track consultations, complete pending payments, and view digital
-              prescriptions.
+            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-teal-700 dark:text-teal-400">
+              <span className="size-2 rounded-full bg-teal-500" />
+              PATIENT DASHBOARD
+            </div>
+
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+              My Appointments
+            </h1>
+
+            <p className="mt-2 max-w-lg text-sm leading-6 text-slate-500 dark:text-slate-400">
+              Manage your consultations, track payments and stay connected with your healthcare specialists.
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative">
-              <Search
-                size={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              disabled={loading}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+              Refresh
+            </button>
+
+            <Link
+              href="/specialists"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white shadow-lg shadow-teal-700/15 transition hover:-translate-y-0.5 hover:bg-teal-800"
+            >
+              <Plus className="size-4" />
+              Book Consultation
+            </Link>
+          </div>
+        </div>
+
+        {/* Statistics */}
+        <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+
+          {[
+            {
+              label: "Total Appointments",
+              value: stats.total,
+              icon: CalendarDays,
+              color: "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400",
+            },
+            {
+              label: "Confirmed",
+              value: stats.confirmed,
+              icon: Activity,
+              color: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
+            },
+            {
+              label: "Pending",
+              value: stats.pending,
+              icon: Clock3,
+              color: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
+            },
+            {
+              label: "Completed",
+              value: stats.completed,
+              icon: Stethoscope,
+              color: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400",
+            },
+          ].map((item) => {
+            const Icon = item.icon
+
+            return (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className={cn("grid size-10 place-items-center rounded-xl", item.color)}>
+                    <Icon className="size-5" />
+                  </span>
+                </div>
+
+                <p className="mt-4 text-2xl font-black tracking-tight">
+                  {item.value}
+                </p>
+
+                <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {item.label}
+                </p>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className="shrink-0 font-bold underline"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Main Content */}
+        <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+
+          {/* Toolbar */}
+          <div className="flex flex-col gap-4 border-b border-slate-100 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+
+            <div>
+              <h2 className="text-base font-extrabold">
+                Appointment History
+              </h2>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                View and manage your consultations
+              </p>
+            </div>
+
+            <div className="relative w-full sm:max-w-[300px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+
               <input
                 type="search"
                 value={query}
@@ -115,209 +343,318 @@ export default function PatientAppointmentsPage() {
                   setQuery(e.target.value)
                   setPage(1)
                 }}
-                placeholder="Search specialist or status..."
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 sm:w-64"
+                placeholder="Search appointments..."
+                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-500/10 dark:border-slate-700 dark:bg-slate-950 dark:focus:bg-slate-900"
               />
             </div>
-            <Link
-              href="/specialists"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-4 text-sm font-bold text-white transition hover:bg-teal-800"
-            >
-              <Plus size={16} />
-              Book Consultation
-            </Link>
           </div>
-        </div>
 
-        {error && (
-          <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
-            {error}
-          </div>
-        )}
+          {/* Loading */}
+          {loading && (
+            <div className="flex min-h-64 flex-col items-center justify-center gap-3">
+              <Loader2 className="size-8 animate-spin text-teal-600" />
+              <p className="text-sm font-semibold text-slate-500">
+                Loading appointments...
+              </p>
+            </div>
+          )}
 
-        <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
-                  <th className="px-5 py-3.5 font-bold">Specialist</th>
-                  <th className="px-4 py-3.5 font-bold">Schedule &amp; Mode</th>
-                  <th className="px-4 py-3.5 font-bold">Fee</th>
-                  <th className="px-4 py-3.5 font-bold">Payment</th>
-                  <th className="px-4 py-3.5 font-bold">Status</th>
-                  <th className="px-5 py-3.5 text-right font-bold">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} className="px-5 py-16 text-center">
-                      <div className="inline-flex items-center gap-2 text-sm text-slate-500">
-                        <Loader2 className="size-5 animate-spin" />
-                        Loading appointments…
-                      </div>
-                    </td>
-                  </tr>
-                ) : visible.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-5 py-16 text-center">
-                      <Activity className="mx-auto size-8 text-slate-300 dark:text-slate-600" />
-                      <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                        {query ? "No matching appointments" : "No appointments yet"}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {query
-                          ? "Try a different specialist name or status."
-                          : "Book a consultation with a specialist to see it here."}
-                      </p>
-                      {!query && (
-                        <Link
-                          href="/specialists"
-                          className="mt-4 inline-flex h-9 items-center rounded-lg bg-teal-700 px-4 text-xs font-bold text-white"
-                        >
-                          Find Specialists
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
+          {/* Empty */}
+          {!loading && visible.length === 0 && (
+            <div className="flex min-h-72 flex-col items-center justify-center px-5 text-center">
+
+              <div className="grid size-16 place-items-center rounded-2xl bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400">
+                {query ? (
+                  <Search className="size-7" />
                 ) : (
-                  visible.map((apt) => {
-                    const paymentLabel =
-                      apt.paymentStatus === "paid"
-                        ? "Paid"
-                        : apt.paymentStatus === "unpaid"
-                          ? "Unpaid"
-                          : apt.paymentStatus === "refund_requested"
-                            ? "Refunded"
-                            : apt.paymentStatus === "cancelled"
-                              ? "Cancelled"
-                              : apt.paymentStatus
-                    const canCancel =
-                      apt.status === "Pending" || apt.status === "Confirmed"
+                  <CalendarDays className="size-7" />
+                )}
+              </div>
 
-                    return (
+              <h3 className="mt-5 text-base font-extrabold">
+                {query
+                  ? "No matching appointments"
+                  : "No appointments yet"}
+              </h3>
+
+              <p className="mt-2 max-w-xs text-xs leading-5 text-slate-500 dark:text-slate-400">
+                {query
+                  ? "Try searching with another specialist name or status."
+                  : "Your healthcare journey starts here. Book your first consultation."}
+              </p>
+
+              {!query && (
+                <Link
+                  href="/specialists"
+                  className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-teal-700 px-5 text-xs font-bold text-white hover:bg-teal-800"
+                >
+                  <Plus className="size-4" />
+                  Find Specialists
+                </Link>
+              )}
+            </div>
+          )}
+
+          {/* Desktop Table */}
+          {!loading && visible.length > 0 && (
+            <>
+              <div className="hidden overflow-x-auto lg:block">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/40">
+                      <th className="px-5 py-4">Specialist</th>
+                      <th className="px-4 py-4">Schedule</th>
+                      <th className="px-4 py-4">Consultation</th>
+                      <th className="px-4 py-4">Fee</th>
+                      <th className="px-4 py-4">Payment</th>
+                      <th className="px-4 py-4">Status</th>
+                      <th className="px-5 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {visible.map((apt) => (
                       <tr
                         key={apt.id}
-                        className="border-b border-slate-100 transition hover:bg-slate-50/70 last:border-0 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                        className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50/70 dark:border-slate-800 dark:hover:bg-slate-800/30"
                       >
-                        <td className="px-5 py-4">
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">
-                            {apt.doctorName}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            {apt.specialty || "Specialist"}
-                            {apt.clinicAffiliation ? ` · ${apt.clinicAffiliation}` : ""}
-                          </p>
-                          {apt.transactionId && (
-                            <p className="mt-1 font-mono text-[10px] text-slate-400">
-                              TXN {apt.transactionId}
-                            </p>
-                          )}
+                        <td className="px-5 py-5">
+                          <div className="flex items-center gap-3">
+                            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400">
+                              <Stethoscope className="size-5" />
+                            </div>
+
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold">
+                                {apt.doctorName}
+                              </p>
+                              <p className="mt-1 max-w-[180px] truncate text-[11px] text-slate-500">
+                                {apt.specialty || "Specialist"}
+                              </p>
+                              {apt.clinicAffiliation && (
+                                <p className="mt-1 max-w-[180px] truncate text-[10px] text-slate-400">
+                                  {apt.clinicAffiliation}
+                                </p>
+                              )}
+                            </div>
+                          </div>
                         </td>
-                        <td className="px-4 py-4">
-                          <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                            {apt.date} <span className="text-slate-400">•</span>{" "}
+
+                        <td className="px-4 py-5">
+                          <p className="text-xs font-bold">{apt.date}</p>
+                          <p className="mt-1 text-[11px] text-slate-500">
                             {apt.startTime} - {apt.endTime}
                           </p>
-                          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                            {apt.mode}
-                          </p>
                         </td>
-                        <td className="px-4 py-4">
-                          <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
+
+                        <td className="px-4 py-5">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            {apt.mode === "Online" ? (
+                              <Video className="size-4 text-teal-600" />
+                            ) : (
+                              <MapPin className="size-4 text-slate-400" />
+                            )}
+                            {apt.mode}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-5">
+                          <span className="text-sm font-extrabold">
                             ৳{apt.fee.toLocaleString("en-IN")}
                           </span>
                         </td>
-                        <td className="px-4 py-4">
-                          <Badge label={paymentLabel} />
+
+                        <td className="px-4 py-5">
+                          <Badge label={getPaymentLabel(apt.paymentStatus)} />
                         </td>
-                        <td className="px-4 py-4">
+
+                        <td className="px-4 py-5">
                           <Badge label={apt.status} />
                         </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center justify-end gap-2">
-                            {apt.status === "Confirmed" && apt.mode === "Online" && (
-                              <a
-                                href={apt.meetLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="Open video consultation room"
-                                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-teal-700 px-4 text-xs font-bold text-white transition hover:bg-teal-800"
-                              >
-                                <Video className="size-3.5" />
-                                Join
-                              </a>
-                            )}
-                            {canCancel && (
-                              <button
-                                type="button"
-                                disabled={cancellingId === apt.id}
-                                onClick={() => void handleCancel(apt.id)}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/30"
-                              >
-                                {cancellingId === apt.id ? (
-                                  <Loader2 className="size-3.5 animate-spin" />
-                                ) : (
-                                  <Trash2 className="size-3.5" />
-                                )}
-                                Cancel
-                              </button>
-                            )}
+
+                        <td className="px-5 py-5">
+                          <div className="flex justify-end">
+                            <AppointmentActions
+                              apt={apt}
+                              cancellingId={cancellingId}
+                              onCancel={(id) => void handleCancel(id)}
+                            />
                           </div>
                         </td>
                       </tr>
-                    )
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <span>Items per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value))
-                  setPage(1)
-                }}
-                className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-              <span className="ml-2">Total: {filtered.length}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={currentPage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 px-2 font-semibold disabled:opacity-40 dark:border-slate-700"
-              >
-                <ChevronLeft size={14} /> Previous
-              </button>
-              <span className="grid size-8 place-items-center rounded-md bg-teal-700 text-xs font-bold text-white">
-                {currentPage}
-              </span>
-              <button
-                type="button"
-                disabled={currentPage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 px-2 font-semibold disabled:opacity-40 dark:border-slate-700"
-              >
-                Next <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
+              {/* Mobile / Tablet Cards */}
+              <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:hidden">
+                {visible.map((apt) => (
+                  <article
+                    key={apt.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-teal-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-teal-900"
+                  >
+                    <div className="flex items-start justify-between gap-3">
 
-        <p className="mt-4 text-center text-[11px] text-slate-400">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400">
+                          <Stethoscope className="size-5" />
+                        </div>
+
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-extrabold">
+                            {apt.doctorName}
+                          </h3>
+                          <p className="mt-1 truncate text-xs text-slate-500">
+                            {apt.specialty || "Specialist"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <Badge label={apt.status} />
+                    </div>
+
+                    {apt.clinicAffiliation && (
+                      <p className="mt-3 truncate text-xs text-slate-500">
+                        {apt.clinicAffiliation}
+                      </p>
+                    )}
+
+                    <div className="my-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+
+                      <div>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          <CalendarDays className="size-3.5" />
+                          Date
+                        </div>
+                        <p className="mt-1.5 text-xs font-bold">
+                          {apt.date}
+                        </p>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          <Clock3 className="size-3.5" />
+                          Time
+                        </div>
+                        <p className="mt-1.5 text-xs font-bold">
+                          {apt.startTime} - {apt.endTime}
+                        </p>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          {apt.mode === "Online" ? (
+                            <Video className="size-3.5" />
+                          ) : (
+                            <MapPin className="size-3.5" />
+                          )}
+                          Mode
+                        </div>
+                        <p className="mt-1.5 text-xs font-bold">
+                          {apt.mode}
+                        </p>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          <CreditCard className="size-3.5" />
+                          Fee
+                        </div>
+                        <p className="mt-1.5 text-xs font-extrabold">
+                          ৳{apt.fee.toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          Payment
+                        </p>
+                        <Badge label={getPaymentLabel(apt.paymentStatus)} />
+                      </div>
+
+                      <AppointmentActions
+                        apt={apt}
+                        cancellingId={cancellingId}
+                        onCancel={(id) => void handleCancel(id)}
+                      />
+                    </div>
+
+                    {apt.transactionId && (
+                      <p className="mt-3 truncate border-t border-slate-100 pt-3 font-mono text-[10px] text-slate-400 dark:border-slate-800">
+                        TXN: {apt.transactionId}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Pagination */}
+          {!loading && filtered.length > 0 && (
+            <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>Show</span>
+
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value))
+                    setPage(1)
+                  }}
+                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold outline-none dark:border-slate-700 dark:bg-slate-950"
+                >
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                </select>
+
+                <span>
+                  of <strong className="text-slate-700 dark:text-white">{filtered.length}</strong> appointments
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                >
+                  <ChevronLeft className="size-3.5" />
+                  Previous
+                </button>
+
+                <span className="grid size-9 place-items-center rounded-lg bg-teal-700 text-xs font-black text-white">
+                  {currentPage}
+                </span>
+
+                <span className="text-xs text-slate-400">
+                  / {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                >
+                  Next
+                  <ChevronRight className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <p className="mt-5 text-center text-[11px] font-medium text-slate-400">
           {t.nav.dashboard} / My Appointments
         </p>
       </div>
-    </div>
+    </main>
   )
 }
