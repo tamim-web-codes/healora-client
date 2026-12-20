@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   Calendar,
@@ -13,18 +12,8 @@ import {
 import { toast } from "sonner"
 
 import { useLanguage } from "@/components/language-provider"
+import { usePatientAppointments } from "@/hooks/use-patient-appointments"
 import { cn } from "@/lib/utils"
-
-type Appointment = {
-  id: string
-  doctorName: string
-  specialty: string
-  date: string
-  time: string
-  mode: "In-Person" | "Online"
-  fee: number
-  status: "Pending" | "Confirmed" | "Completed" | "Cancelled"
-}
 
 type Payment = {
   id: string
@@ -43,18 +32,25 @@ const statusColors: Record<string, string> = {
 
 export default function PatientDashboard() {
   const { t } = useLanguage()
-  const [appointments, setAppointments] = useState<Appointment[]>([])
-  const [payments, setPayments] = useState<Payment[]>([])
-  const [loading, setLoading] = useState(true)
+  const { appointments, loading, error, cancelAppointment } = usePatientAppointments()
 
-  useEffect(() => {
-    // TODO: fetch appointments and payments from API
-    setLoading(false)
-  }, [])
+  const payments: Payment[] = appointments
+    .filter((a) => a.paymentStatus === "paid")
+    .map((a) => ({
+      id: a.transactionId ?? a.id,
+      date: a.createdAt ?? a.date,
+      doctorName: a.doctorName,
+      amount: a.fee,
+      status: a.paymentStatus === "refund_requested" ? "Refunded" : "Paid",
+    }))
 
-  const handleCancel = (id: string) => {
-    setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status: "Cancelled" } : a)))
-    toast.success("Appointment cancelled successfully.")
+  const handleCancel = async (id: string) => {
+    try {
+      const message = await cancelAppointment(id)
+      toast.success(message)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Unable to cancel appointment.")
+    }
   }
 
   const upcomingCount = appointments.filter((a) => a.status === "Pending" || a.status === "Confirmed").length
@@ -78,6 +74,12 @@ export default function PatientDashboard() {
           </Link>
         </div>
 
+        {error && (
+          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+            {error}
+          </div>
+        )}
+
         <div className="grid gap-4 md:grid-cols-3 mb-8">
           <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
             <div className="flex items-center justify-between"><div><p className="text-sm font-medium text-muted-foreground">Upcoming Appointments</p><p className="text-2xl font-bold text-foreground">{upcomingCount}</p></div><div className="rounded-lg bg-blue-50 p-3 text-blue-600"><Calendar className="size-5" /></div></div>
@@ -96,7 +98,16 @@ export default function PatientDashboard() {
             <div className="space-y-3">
               {appointments.length === 0 ? <div className="text-center py-8"><Activity className="mx-auto size-8 text-muted-foreground" /><p className="mt-2 text-sm text-muted-foreground">No appointments scheduled.</p></div> : appointments.map((apt) => (
                 <div key={apt.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-border p-4 hover:bg-accent/50 transition-colors">
-                  <div><p className="font-semibold text-foreground">{apt.doctorName}</p><p className="text-sm text-muted-foreground">{apt.specialty} • {apt.mode} • {apt.date} {apt.time}</p></div>
+                  <div>
+                    <p className="font-semibold text-foreground">{apt.doctorName}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {apt.specialty} • {apt.mode} • {apt.date} {apt.startTime}–{apt.endTime}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-muted-foreground">
+                      Payment: {apt.paymentStatus}
+                      {apt.transactionId ? ` • TXN ${apt.transactionId}` : ""}
+                    </p>
+                  </div>
                   <div className="flex items-center gap-2">
                     <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold", statusColors[apt.status])}>{apt.status}</span>
                     {(apt.status === "Pending" || apt.status === "Confirmed") && <button onClick={() => handleCancel(apt.id)} className="flex items-center gap-1 text-sm text-rose-600 hover:text-rose-700"><Trash2 className="size-4" /> Cancel</button>}
