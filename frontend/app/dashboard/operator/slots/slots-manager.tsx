@@ -65,7 +65,7 @@ type SlotForm = {
   startTime: string
   endTime: string
   fee: string
-  mode: SlotMode
+  mode: "Online"
 }
 
 const emptyForm: SlotForm = {
@@ -73,7 +73,7 @@ const emptyForm: SlotForm = {
   startTime: "",
   endTime: "",
   fee: "",
-  mode: "In-Person",
+  mode: "Online",
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
@@ -159,10 +159,14 @@ function SlotFields({
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`${idPrefix}-mode`}>{t.slots.mode}</Label>
-        <select id={`${idPrefix}-mode`} name="mode" value={form.mode} onChange={onChange} className="h-11 w-full rounded-xl border border-input bg-background/70 px-3 text-sm text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40">
-          <option value="In-Person">{t.slots.modeInPerson}</option>
-          <option value="Online">{t.slots.modeOnline}</option>
-        </select>
+        <div
+          id={`${idPrefix}-mode`}
+          role="status"
+          className="flex h-11 w-full items-center gap-2 rounded-xl border border-input bg-muted/40 px-3 text-sm font-semibold text-foreground"
+        >
+          <Video className="size-4 text-emerald-600 dark:text-emerald-400" />
+          {t.slots.modeOnline}
+        </div>
       </div>
     </>
   )
@@ -180,7 +184,6 @@ export function SlotsManager() {
 
   const doctorId = session?.user?.id ?? ""
   const doctorName = session?.user?.name ?? ""
-  const inPersonCount = slots.filter((slot) => slot.mode === "In-Person").length
   const onlineCount = slots.filter((slot) => slot.mode === "Online").length
 
   const loadSlots = React.useCallback(async () => {
@@ -214,7 +217,7 @@ export function SlotsManager() {
       startTime: slot.startTime,
       endTime: slot.endTime,
       fee: String(slot.fee),
-      mode: slot.mode,
+      mode: "Online",
     })
     setEditSlot(slot)
   }
@@ -240,7 +243,7 @@ export function SlotsManager() {
       startTime: form.startTime,
       endTime: form.endTime,
       fee: Number(form.fee),
-      mode: form.mode,
+      mode: "Online",
     }
   }
 
@@ -369,9 +372,8 @@ export function SlotsManager() {
             </Dialog>
           </motion.div>
 
-          <motion.div variants={container} className="mt-8 grid gap-4 sm:grid-cols-3">
+          <motion.div variants={container} className="mt-8 grid gap-4 sm:grid-cols-2">
             <StatCard icon={CalendarCheck2} label={t.slots.totalSlots} value={slots.length} accent="from-teal-500 to-emerald-500" />
-            <StatCard icon={MapPin} label={t.slots.inPerson} value={inPersonCount} accent="from-sky-500 to-cyan-500" />
             <StatCard icon={Video} label={t.slots.online} value={onlineCount} accent="from-emerald-500 to-green-500" />
           </motion.div>
 
