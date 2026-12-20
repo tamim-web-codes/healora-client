@@ -106,14 +106,17 @@ export default function DoctorDetailsPage() {
     return () => controller.abort();
   }, [userId, details.notFoundDescription, details.notFoundTitle]);
 
-  const availableSlots = useMemo(
+  const allSlots = useMemo(
     () =>
-      slots
-        .filter((slot) => slot.status === "available")
-        .sort((a, b) =>
-          `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`),
-        ),
+      [...slots].sort((a, b) =>
+        `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`),
+      ),
     [slots],
+  );
+
+  const availableSlots = useMemo(
+    () => allSlots.filter((slot) => slot.status === "available"),
+    [allSlots],
   );
 
   const selected = availableSlots.find((slot) => slot.id === selectedSlot);
@@ -368,21 +371,27 @@ export default function DoctorDetailsPage() {
 
                 {/* Fixed-height scroll area: adding slots won't enlarge the card */}
                 <div className="mt-4 max-h-[290px] space-y-2.5 overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#99c9c3_transparent] [scrollbar-width:thin]">
-                  {availableSlots.length ? (
-                    availableSlots.map((slot) => {
-                      const active = selectedSlot === slot.id;
+                  {allSlots.length ? (
+                    allSlots.map((slot) => {
+                      const bookable = slot.status === "available";
+                      const active = bookable && selectedSlot === slot.id;
 
                       return (
                         <button
                           key={slot.id}
                           type="button"
-                          onClick={() => setSelectedSlot(slot.id)}
+                          disabled={!bookable}
+                          onClick={() => {
+                            if (bookable) setSelectedSlot(slot.id);
+                          }}
                           aria-pressed={active}
                           className={cn(
                             "w-full rounded-2xl border p-3.5 text-left outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900",
-                            active
-                              ? "border-teal-500 bg-teal-50/90 shadow-sm ring-1 ring-teal-500/20 dark:bg-teal-500/10"
-                              : "border-slate-200 bg-white hover:border-teal-300 hover:bg-teal-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800",
+                            !bookable
+                              ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-60 dark:border-slate-800 dark:bg-slate-900/70"
+                              : active
+                                ? "border-teal-500 bg-teal-50/90 shadow-sm ring-1 ring-teal-500/20 dark:bg-teal-500/10"
+                                : "border-slate-200 bg-white hover:border-teal-300 hover:bg-teal-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800",
                           )}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -412,9 +421,11 @@ export default function DoctorDetailsPage() {
                             <span
                               className={cn(
                                 "grid size-5 shrink-0 place-items-center rounded-full border transition",
-                                active
-                                  ? "border-teal-600 bg-teal-600 text-white"
-                                  : "border-slate-300 dark:border-slate-600",
+                                !bookable
+                                  ? "border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
+                                  : active
+                                    ? "border-teal-600 bg-teal-600 text-white"
+                                    : "border-slate-300 dark:border-slate-600",
                               )}
                             >
                               {active && <Check size={12} />}
@@ -425,18 +436,25 @@ export default function DoctorDetailsPage() {
                             <span
                               className={cn(
                                 "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold",
-                                slot.mode === "Online"
-                                  ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
-                                  : "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300",
+                                !bookable || slot.mode !== "Online"
+                                  ? "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300"
+                                  : "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300",
                               )}
                             >
-                              {slot.mode === "Online" ? (
-                                <Video size={12} />
-                              ) : (
+                              {!bookable || slot.mode !== "Online" ? (
                                 <Hospital size={12} />
+                              ) : (
+                                <Video size={12} />
                               )}
-                              {slot.mode === "Online" ? details.online : details.inPerson}
+                              {!bookable || slot.mode !== "Online"
+                                ? details.inPerson
+                                : details.online}
                             </span>
+                            {!bookable && (
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-2 py-1 text-[10px] font-extrabold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                {slot.status === "booked" ? details.booked : details.reserved}
+                              </span>
+                            )}
                             <span className="text-xs font-black text-teal-700 dark:text-teal-400">
                               ৳{slot.fee.toLocaleString(lang === "bn" ? "bn-BD" : "en-IN")}
                             </span>
