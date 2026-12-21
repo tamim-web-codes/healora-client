@@ -9,6 +9,8 @@ import {
   Calendar,
   CheckCircle2,
   CircleX,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   CreditCard,
   History,
@@ -52,93 +54,16 @@ function formatCurrency(amount: number) {
   return `৳${amount.toLocaleString("en-IN")}`
 }
 
-function StatCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-  accent,
-}: {
-  title: string
-  value: string | number
-  description: string
-  icon: React.ElementType
-  accent: "teal" | "amber" | "blue"
-}) {
-  const styles = {
-    teal: {
-      icon: "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400",
-      glow: "bg-teal-400/10",
-    },
-    amber: {
-      icon: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
-      glow: "bg-amber-400/10",
-    },
-    blue: {
-      icon: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
-      glow: "bg-blue-400/10",
-    },
-  }
-
-  return (
-    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
-      <div
-        className={cn(
-          "pointer-events-none absolute -right-8 -top-8 size-28 rounded-full blur-2xl",
-          styles[accent].glow
-        )}
-      />
-
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            {title}
-          </p>
-
-          <h3 className="mt-3 break-words text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            {value}
-          </h3>
-
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            {description}
-          </p>
-        </div>
-
-        <div
-          className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110",
-            styles[accent].icon
-          )}
-        >
-          <Icon className="size-5" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export default function PatientPaymentsPage() {
   const { t } = useLanguage()
-  const { appointments, loading, error, refresh } =
-    usePatientAppointments()
-
   const [payingId, setPayingId] = React.useState<string | null>(null)
+  const [pageSize] = React.useState(5)
+  const [page, setPage] = React.useState(1)
+  const { appointments, pagination, loading, error, refresh } =
+    usePatientAppointments({ page, limit: pageSize })
 
-  const paid = appointments.filter(
-    (a) => a.paymentStatus === "paid"
-  )
-
-  const unpaid = appointments.filter(
-    (a) =>
-      a.bookingStatus !== "cancelled" &&
-      (a.paymentStatus === "unpaid" ||
-        a.paymentStatus === "pending")
-  )
-
-  const totalSpent = paid.reduce(
-    (sum, a) => sum + a.fee,
-    0
-  )
+  const totalPages = pagination.totalPages
+  const currentPage = pagination.page
 
   async function handlePay(bookingId: string) {
     setPayingId(bookingId)
@@ -222,34 +147,6 @@ export default function PatientPaymentsPage() {
             {loading ? t.patientPayments.refreshing : t.patientPayments.refresh}
           </button>
         </div>
-
-        {/* Stats */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            title={t.patientPayments.total}
-            value={appointments.length}
-            description={t.patientPayments.totalDescription}
-            icon={CreditCard}
-            accent="blue"
-          />
-
-          <StatCard
-            title={t.patientPayments.pending}
-            value={unpaid.length}
-            description={t.patientPayments.pendingDescription}
-            icon={Clock3}
-            accent="amber"
-          />
-
-          <StatCard
-            title={t.patientPayments.successful}
-            value={paid.length}
-            description={t.patientPayments.successfulDescription}
-            icon={CheckCircle2}
-            accent="teal"
-          />
-        </div>
-
         {/* Error */}
         {error && (
           <div className="mt-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/20 dark:text-rose-400">
@@ -285,7 +182,7 @@ export default function PatientPaymentsPage() {
 
             <div className="flex w-fit items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <Activity className="size-3.5 text-teal-600" />
-              {appointments.length} {t.patientPayments.records}
+              {pagination.total} {t.patientPayments.records}
             </div>
           </div>
 
@@ -306,7 +203,7 @@ export default function PatientPaymentsPage() {
                 </div>
               ))}
             </div>
-          ) : appointments.length === 0 ? (
+          ) : pagination.total === 0 ? (
             /* Empty State */
             <div className="flex flex-col items-center px-5 py-16 text-center">
               <div className="grid size-16 place-items-center rounded-2xl bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400">
@@ -458,6 +355,46 @@ export default function PatientPaymentsPage() {
                   </article>
                 )
               })}
+            </div>
+          )}
+          {!loading && pagination.total > 0 && (
+            <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>{t.patientPayments.show}</span>
+                <span className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold leading-8 dark:border-slate-700 dark:bg-slate-950">
+                  {pageSize}
+                </span>
+                <span>
+                  {t.patientPayments.of} <strong className="text-slate-700 dark:text-white">{pagination.total}</strong> {t.patientPayments.records}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                >
+                  <ChevronLeft className="size-3.5" />
+                  {t.patientPayments.previous}
+                </button>
+
+                <span className="grid size-9 place-items-center rounded-lg bg-teal-700 text-xs font-black text-white">
+                  {currentPage}
+                </span>
+                <span className="text-xs text-slate-400">/ {totalPages}</span>
+
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+                >
+                  {t.patientPayments.next}
+                  <ChevronRight className="size-3.5" />
+                </button>
+              </div>
             </div>
           )}
         </section>

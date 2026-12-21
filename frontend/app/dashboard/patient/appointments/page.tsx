@@ -4,7 +4,7 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  Activity,
+  
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +25,7 @@ import { toast } from "sonner"
 import { useLanguage } from "@/components/language-provider"
 import { usePatientAppointments } from "@/hooks/use-patient-appointments"
 import { cn } from "@/lib/utils"
+import type { PatientAppointment } from "@/hooks/use-patient-appointments"
 
 const badgeStyles: Record<string, string> = {
   Paid: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20",
@@ -41,14 +42,14 @@ function Badge({ label }: { label: string }) {
   const translatedLabel =
     lang === "bn"
       ? {
-          Paid: "পরিশোধিত",
-          Unpaid: "বাকি",
-          Refunded: "ফেরত",
-          Cancelled: "বাতিল",
-          Pending: "অপেক্ষমাণ",
-          Confirmed: "নিশ্চিত",
-          Completed: "সম্পন্ন",
-        }[label] ?? label
+        Paid: "পরিশোধিত",
+        Unpaid: "বাকি",
+        Refunded: "ফেরত",
+        Cancelled: "বাতিল",
+        Pending: "অপেক্ষমাণ",
+        Confirmed: "নিশ্চিত",
+        Completed: "সম্পন্ন",
+      }[label] ?? label
       : label
 
   return (
@@ -84,7 +85,7 @@ function AppointmentActions({
   cancellingId,
   onCancel,
 }: {
-  apt: any
+  apt: PatientAppointment
   cancellingId: string | null
   onCancel: (id: string) => void
 }) {
@@ -142,19 +143,20 @@ function AppointmentActions({
 export default function PatientAppointmentsPage() {
   const { t } = useLanguage()
 
+  const [query, setQuery] = React.useState("")
+  const [page, setPage] = React.useState(1)
+  const [pageSize] = React.useState(5)
+  const [cancellingId, setCancellingId] =
+    React.useState<string | null>(null)
+
   const {
     appointments,
+    pagination,
     loading,
     error,
     refresh,
     cancelAppointment,
-  } = usePatientAppointments()
-
-  const [query, setQuery] = React.useState("")
-  const [pageSize, setPageSize] = React.useState(10)
-  const [page, setPage] = React.useState(1)
-  const [cancellingId, setCancellingId] =
-    React.useState<string | null>(null)
+  } = usePatientAppointments({ page, limit: pageSize })
 
   const filtered = React.useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -176,33 +178,9 @@ export default function PatientAppointmentsPage() {
     )
   }, [appointments, query])
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filtered.length / pageSize)
-  )
-
-  const currentPage = Math.min(page, totalPages)
-
-  const visible = filtered.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  )
-
-  const stats = React.useMemo(
-    () => ({
-      total: appointments.length,
-      confirmed: appointments.filter(
-        (apt) => apt.status === "Confirmed"
-      ).length,
-      pending: appointments.filter(
-        (apt) => apt.status === "Pending"
-      ).length,
-      completed: appointments.filter(
-        (apt) => apt.status === "Completed"
-      ).length,
-    }),
-    [appointments]
-  )
+  const totalPages = pagination.totalPages
+  const currentPage = pagination.page
+  const visible = query.trim() ? filtered : appointments
 
   async function handleCancel(id: string) {
     setCancellingId(id)
@@ -264,61 +242,6 @@ export default function PatientAppointmentsPage() {
             </Link>
           </div>
         </div>
-
-        {/* Statistics */}
-        <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-
-          {[
-            {
-              label: t.patientAppointments.total,
-              value: stats.total,
-              icon: CalendarDays,
-              color: "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-400",
-            },
-            {
-              label: t.patientAppointments.confirmed,
-              value: stats.confirmed,
-              icon: Activity,
-              color: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
-            },
-            {
-              label: t.patientAppointments.pending,
-              value: stats.pending,
-              icon: Clock3,
-              color: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
-            },
-            {
-              label: t.patientAppointments.completed,
-              value: stats.completed,
-              icon: Stethoscope,
-              color: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400",
-            },
-          ].map((item) => {
-            const Icon = item.icon
-
-            return (
-              <div
-                key={item.label}
-                className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:p-5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={cn("grid size-10 place-items-center rounded-xl", item.color)}>
-                    <Icon className="size-5" />
-                  </span>
-                </div>
-
-                <p className="mt-4 text-2xl font-black tracking-tight">
-                  {item.value}
-                </p>
-
-                <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {item.label}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-
         {/* Error */}
         {error && (
           <div className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
@@ -615,21 +538,12 @@ export default function PatientAppointmentsPage() {
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <span>{t.patientAppointments.show}</span>
 
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value))
-                    setPage(1)
-                  }}
-                  className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold outline-none dark:border-slate-700 dark:bg-slate-950"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
+                <span className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold leading-8 dark:border-slate-700 dark:bg-slate-950">
+                  {pageSize}
+                </span>
 
                 <span>
-                  {t.patientAppointments.of} <strong className="text-slate-700 dark:text-white">{filtered.length}</strong> {t.patientAppointments.appointmentsCount}
+                  {t.patientAppointments.of} <strong className="text-slate-700 dark:text-white">{pagination.total}</strong> {t.patientAppointments.appointmentsCount}
                 </span>
               </div>
 

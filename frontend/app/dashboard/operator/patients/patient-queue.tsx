@@ -3,15 +3,15 @@
 import * as React from "react"
 import { motion, type Variants } from "framer-motion"
 import {
-  CalendarDays,
   Clock3,
   ExternalLink,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   MessageSquareText,
   RefreshCw,
   Star,
-  UserRound,
   Users,
   Video,
 } from "lucide-react"
@@ -37,7 +37,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
   Table,
@@ -115,29 +114,49 @@ export function PatientQueue() {
   const [rating, setRating] = React.useState(5)
   const [note, setNote] = React.useState("")
   const [saving, setSaving] = React.useState(false)
+  const [page, setPage] = React.useState(1)
+  const [pagination, setPagination] = React.useState({
+    page: 1,
+    limit: 5,
+    total: 0,
+    totalPages: 1,
+  })
 
   const loadQueue = React.useCallback(async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true)
     try {
-      const res = await fetch(`${API_URL}/api/operator/patients`, {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "5",
+      })
+      const res = await fetch(`${API_URL}/api/operator/patients?${params.toString()}`, {
         credentials: "include",
         cache: "no-store",
       })
-      const json = (await res.json()) as { ok?: boolean; data?: QueueItem[]; message?: string }
+      const json = (await res.json()) as {
+        ok?: boolean
+        data?: QueueItem[]
+        pagination?: typeof pagination
+        message?: string
+      }
       if (!res.ok || !json.ok) {
         throw new Error(json.message ?? t.patientQueue.loadError)
       }
       setItems(Array.isArray(json.data) ? json.data : [])
+      if (json.pagination) setPagination(json.pagination)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t.patientQueue.loadError)
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [t.patientQueue.loadError])
+  }, [page, t.patientQueue.loadError])
 
   React.useEffect(() => {
-    void loadQueue()
+    const timer = window.setTimeout(() => {
+      void loadQueue()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [loadQueue])
 
   function openFeedback(item: QueueItem) {
@@ -179,9 +198,6 @@ export function PatientQueue() {
     }
   }
 
-  const confirmed = items.filter((i) => i.bookingStatus === "confirmed").length
-  const completed = items.filter((i) => i.bookingStatus === "completed").length
-
   return (
     <div className="w-full p-4 sm:p-6 lg:p-8">
       <motion.div initial="hidden" animate="show" variants={container} className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-br from-teal-50/80 via-background to-sky-50/60 p-5 shadow-sm dark:border-border/60 dark:from-teal-500/[0.07] dark:via-background dark:to-sky-500/[0.05] sm:p-7 lg:p-8">
@@ -204,27 +220,6 @@ export function PatientQueue() {
           </Button>
         </motion.div>
 
-        <motion.div variants={item} className="mt-6 grid gap-4 sm:grid-cols-3">
-          {[
-            { icon: Users, label: t.patientQueue.total, value: items.length, accent: "from-teal-500 to-emerald-500" },
-            { icon: CalendarDays, label: t.patientQueue.confirmed, value: confirmed, accent: "from-emerald-500 to-green-500" },
-            { icon: UserRound, label: t.patientQueue.completed, value: completed, accent: "from-sky-500 to-teal-500" },
-          ].map((stat) => (
-            <div key={stat.label} className="relative overflow-hidden rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm dark:border-border/60">
-              <div className={cn("pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-linear-to-br opacity-40 blur-2xl", stat.accent)} />
-              <div className="relative flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>
-                  <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">{stat.value}</p>
-                </div>
-                <div className={cn("grid size-11 place-items-center rounded-xl bg-linear-to-br text-white shadow-sm", stat.accent)}>
-                  <stat.icon className="size-5" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </motion.div>
-
         <motion.div variants={item} className="mt-6">
           <Card className="border-border/70 bg-card/80 shadow-sm dark:border-border/60">
             <CardHeader className="border-b border-border/60">
@@ -233,7 +228,7 @@ export function PatientQueue() {
                 <CardDescription>{t.patientQueue.listSubtitle}</CardDescription>
               </div>
               <CardAction>
-                <Badge variant="secondary" className="rounded-full px-3">{items.length} {t.patientQueue.records}</Badge>
+                <Badge variant="secondary" className="rounded-full px-3">{pagination.total} {t.patientQueue.records}</Badge>
               </CardAction>
             </CardHeader>
             <CardContent className="p-0">
@@ -340,6 +335,45 @@ export function PatientQueue() {
                   )}
                 </TableBody>
               </Table>
+              {pagination.total > 0 && (
+                <div className="flex flex-col gap-3 border-t border-border/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{t.patientQueue.show}</span>
+                    <span className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-bold leading-8">
+                      5
+                    </span>
+                    <span>
+                      {t.patientQueue.of}{" "}
+                      <strong className="text-foreground">{pagination.total}</strong>{" "}
+                      {t.patientQueue.records}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={pagination.page <= 1}
+                      onClick={() => setPage((value) => Math.max(1, value - 1))}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronLeft className="size-3.5" />
+                      {t.patientQueue.previous}
+                    </button>
+                    <span className="grid size-9 place-items-center rounded-lg bg-teal-700 text-xs font-black text-white">
+                      {pagination.page}
+                    </span>
+                    <span className="text-xs text-muted-foreground">/ {pagination.totalPages}</span>
+                    <button
+                      type="button"
+                      disabled={pagination.page >= pagination.totalPages}
+                      onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {t.patientQueue.next}
+                      <ChevronRight className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </motion.div>

@@ -3,16 +3,16 @@
 import * as React from "react"
 import { motion, type Variants } from "framer-motion"
 import {
-  CalendarCheck2,
   CalendarDays,
   CalendarPlus,
   Clock3,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
   MapPin,
   Pencil,
   Trash2,
   Video,
-  type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -46,7 +46,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { authClient } from "@/lib/auth-client"
-import { cn } from "@/lib/utils"
 
 type SlotMode = "In-Person" | "Online"
 
@@ -86,44 +85,6 @@ const container: Variants = {
 const item: Variants = {
   hidden: { opacity: 0, y: 14 },
   show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
-}
-
-type StatCardProps = {
-  icon: LucideIcon
-  label: string
-  value: number
-  accent: string
-}
-
-function StatCard({ icon: Icon, label, value, accent }: StatCardProps) {
-  return (
-    <motion.div variants={item}>
-      <div className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-border/60">
-        <div
-          className={cn(
-            "pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-linear-to-br opacity-40 blur-2xl transition-opacity duration-300 group-hover:opacity-70",
-            accent
-          )}
-        />
-        <div className="relative flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-              {value}
-            </p>
-          </div>
-          <div
-            className={cn(
-              "grid size-11 place-items-center rounded-xl bg-linear-to-br text-white shadow-sm",
-              accent
-            )}
-          >
-            <Icon className="size-5" />
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  )
 }
 
 function SlotFields({
@@ -181,25 +142,44 @@ export function SlotsManager() {
   const [editSlot, setEditSlot] = React.useState<Slot | null>(null)
   const [deleteId, setDeleteId] = React.useState<string | null>(null)
   const [pending, startTransition] = React.useTransition()
+  const [page, setPage] = React.useState(1)
+  const [pagination, setPagination] = React.useState({
+    page: 1,
+    limit: 5,
+    total: 0,
+    totalPages: 1,
+  })
 
   const doctorId = session?.user?.id ?? ""
   const doctorName = session?.user?.name ?? ""
-  const onlineCount = slots.filter((slot) => slot.mode === "Online").length
   const isLocked = (slot: Slot) => slot.status === "booked" || slot.status === "reserved"
 
   const loadSlots = React.useCallback(async () => {
     if (!doctorId) return
     try {
-      const res = await fetch(`${API_URL}/api/doctor-slots?doctorId=${encodeURIComponent(doctorId)}`)
-      const json = (await res.json()) as { ok: boolean; data?: Slot[] }
+      const params = new URLSearchParams({
+        doctorId,
+        page: String(page),
+        limit: "5",
+      })
+      const res = await fetch(`${API_URL}/api/doctor-slots?${params.toString()}`)
+      const json = (await res.json()) as {
+        ok: boolean
+        data?: Slot[]
+        pagination?: typeof pagination
+      }
       if (json.ok && Array.isArray(json.data)) setSlots(json.data)
+      if (json.pagination) setPagination(json.pagination)
     } catch {
       // keep UI usable if API is not running
     }
-  }, [doctorId])
+  }, [doctorId, page])
 
   React.useEffect(() => {
-    void loadSlots()
+    const timer = window.setTimeout(() => {
+      void loadSlots()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [loadSlots])
 
   function onChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -372,11 +352,7 @@ export function SlotsManager() {
               </DialogContent>
             </Dialog>
           </motion.div>
-
-          <motion.div variants={container} className="mt-8 grid gap-4 sm:grid-cols-2">
-            <StatCard icon={CalendarCheck2} label={t.slots.totalSlots} value={slots.length} accent="from-teal-500 to-emerald-500" />
-            <StatCard icon={Video} label={t.slots.online} value={onlineCount} accent="from-emerald-500 to-green-500" />
-          </motion.div>
+  
 
           <motion.div variants={item} className="mt-6">
             <Card className="border-border/70 bg-card/80 shadow-sm backdrop-blur-sm dark:border-border/60">
@@ -386,7 +362,7 @@ export function SlotsManager() {
                   <CardDescription>{t.slots.listSubtitle}</CardDescription>
                 </div>
                 <CardAction>
-                  <Badge variant="secondary" className="rounded-full px-3">{slots.length} {t.slots.totalSlots}</Badge>
+                  <Badge variant="secondary" className="rounded-full px-3">{pagination.total} {t.slots.totalSlots}</Badge>
                 </CardAction>
               </CardHeader>
               <CardContent className="p-0">
@@ -470,6 +446,45 @@ export function SlotsManager() {
                     )}
                   </TableBody>
                 </Table>
+                {pagination.total > 0 && (
+                  <div className="flex flex-col gap-3 border-t border-border/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span>{t.slots.show}</span>
+                      <span className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-bold leading-8">
+                        5
+                      </span>
+                      <span>
+                        {t.slots.of}{" "}
+                        <strong className="text-foreground">{pagination.total}</strong>{" "}
+                        {t.slots.records}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={pagination.page <= 1}
+                        onClick={() => setPage((value) => Math.max(1, value - 1))}
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <ChevronLeft className="size-3.5" />
+                        {t.slots.previous}
+                      </button>
+                      <span className="grid size-9 place-items-center rounded-lg bg-teal-700 text-xs font-black text-white">
+                        {pagination.page}
+                      </span>
+                      <span className="text-xs text-muted-foreground">/ {pagination.totalPages}</span>
+                      <button
+                        type="button"
+                        disabled={pagination.page >= pagination.totalPages}
+                        onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))}
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {t.slots.next}
+                        <ChevronRight className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </motion.div>

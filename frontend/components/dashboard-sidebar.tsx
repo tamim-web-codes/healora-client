@@ -11,7 +11,6 @@ import {
   CreditCard,
   HelpCircle,
   Home,
-  LayoutDashboard,
   Landmark,
   Menu,
   PanelLeftClose,
@@ -70,12 +69,6 @@ function getNavigation(role: Role, t: Translations): SidebarNavItem[] {
 
   const base = `/dashboard/${role}`
 
-  const overview: SidebarNavItem = {
-    id: "overview",
-    label: t.sidebar.overview,
-    href: base,
-    icon: LayoutDashboard,
-  }
   const profile: SidebarNavItem = {
     id: "profile",
     label: t.sidebar.profileSettings,
@@ -129,8 +122,14 @@ function getNavigation(role: Role, t: Translations): SidebarNavItem[] {
       },
       {
         id: "bookings",
-        label: t.sidebar.transactionAudit,
+        label: t.sidebar.allBookings,
         href: `${base}/bookings`,
+        icon: Landmark,
+      },
+      {
+        id: "transactions",
+        label: t.sidebar.transactionAudit,
+        href: `${base}/transactions`,
         icon: Landmark,
       },
       {

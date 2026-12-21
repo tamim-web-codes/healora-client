@@ -17,8 +17,7 @@ import {
   Sparkles,
   Stethoscope,
   Trash2,
-  Users,
-} from "lucide-react"
+  } from "lucide-react"
 import { toast } from "sonner"
 
 import { useLanguage } from "@/components/language-provider"
@@ -192,7 +191,6 @@ export default function AdminDepartmentsPage() {
     )
   }, [departments, search])
 
-  const totalDoctors = departments.reduce((sum, d) => sum + d.doctorCount, 0)
 
   function openAdd() {
     setName("")
@@ -315,13 +313,7 @@ export default function AdminDepartmentsPage() {
             </Button>
           </div>
         </motion.div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Stat icon={Building2} label={t.adminDepartments.totalDepartments} value={departments.length} accent="from-teal-500 to-emerald-500" />
-          <Stat icon={Stethoscope} label={t.adminDepartments.totalDoctors} value={totalDoctors} accent="from-sky-500 to-teal-500" />
-          <Stat icon={Users} label={t.adminDepartments.avgDoctors} value={departments.length ? Math.round((totalDoctors / departments.length) * 10) / 10 : 0} accent="from-amber-400 to-orange-500" />
-        </div>
-
+  
         <motion.div variants={item} className="mt-6">
           <Card className="border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <CardHeader className="border-b border-slate-100 dark:border-slate-800">

@@ -240,12 +240,7 @@ export default function AdminUsersPage() {
     )
   }
 
-  const statCards = [
-    { label: t.adminUsers.stats.total, value: summary.total, icon: Users, className: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
-    { label: t.adminUsers.stats.admin, value: summary.admin, icon: ShieldCheck, className: "bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400" },
-    { label: t.adminUsers.stats.operator, value: summary.operator, icon: UserCog, className: "bg-teal-50 text-teal-600 dark:bg-teal-950/40 dark:text-teal-400" },
-    { label: t.adminUsers.stats.patient, value: summary.patient, icon: Users, className: "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400" },
-  ]
+
 
   const filterTabs: { id: RoleFilter; label: string }[] = [
     { id: "all", label: t.adminUsers.filters.all },
@@ -270,26 +265,6 @@ export default function AdminUsersPage() {
           {t.adminUsers.refresh}
         </Button>
       </div>
-
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {statCards.map((stat) => {
-          const Icon = stat.icon
-          return (
-            <Card key={stat.label} className="rounded-xl">
-              <CardContent className="flex items-center justify-between gap-2 p-4">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-muted-foreground">{stat.label}</p>
-                  <p className="mt-1 text-2xl font-bold text-foreground">{formatNumber(stat.value)}</p>
-                </div>
-                <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", stat.className)}>
-                  <Icon className="size-5" />
-                </div>
-              </CardContent>
-            </Card>
-          )
-        })}
-      </div>
-
       <Card className="mb-6 rounded-2xl">
         <CardContent className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">

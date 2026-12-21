@@ -41,37 +41,65 @@ function toAppointment(raw: ApiAppointment): PatientAppointment {
   return { ...raw, status }
 }
 
-export function usePatientAppointments() {
+export function usePatientAppointments(options?: { page?: number; limit?: number }) {
   const [appointments, setAppointments] = React.useState<PatientAppointment[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState("")
+  const [pagination, setPagination] = React.useState({
+    page: options?.page ?? 1,
+    limit: options?.limit ?? 100,
+    total: 0,
+    totalPages: 1,
+  })
+
+  const page = options?.page ?? 1
+  const limit = options?.limit ?? 100
 
   const refresh = React.useCallback(async () => {
     setLoading(true)
     try {
-      const response = await fetch(`${API_URL}/api/appointments`, {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      })
+      const response = await fetch(`${API_URL}/api/appointments?${params.toString()}`, {
         credentials: "include",
         cache: "no-store",
       })
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean
         data?: ApiAppointment[]
+        pagination?: {
+          page: number
+          limit: number
+          total: number
+          totalPages: number
+        }
         message?: string
       }
       if (!response.ok || !data.ok) {
         throw new Error(data.message ?? "Unable to load appointments.")
       }
       setAppointments((data.data ?? []).map(toAppointment))
+      setPagination(data.pagination ?? {
+        page,
+        limit,
+        total: (data.data ?? []).length,
+        totalPages: 1,
+      })
       setError("")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load appointments.")
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [limit, page])
 
   React.useEffect(() => {
-    void refresh()
+    const timer = window.setTimeout(() => {
+      void refresh()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [refresh])
 
   const cancelAppointment = React.useCallback(
@@ -93,5 +121,5 @@ export function usePatientAppointments() {
     [refresh]
   )
 
-  return { appointments, loading, error, refresh, cancelAppointment }
+  return { appointments, pagination, loading, error, refresh, cancelAppointment }
 }
