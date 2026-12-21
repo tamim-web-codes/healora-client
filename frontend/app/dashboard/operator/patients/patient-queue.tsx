@@ -5,6 +5,7 @@ import { motion, type Variants } from "framer-motion"
 import {
   CalendarDays,
   Clock3,
+  ExternalLink,
   Loader2,
   MapPin,
   MessageSquareText,
@@ -312,10 +313,27 @@ export function PatientQueue() {
                           </span>
                         </TableCell>
                         <TableCell className="pr-5 text-right">
-                          <Button type="button" variant="outline" size="sm" onClick={() => openFeedback(entry)} className="h-8 rounded-lg border-teal-200 bg-teal-50/50 px-2.5 text-teal-700 hover:bg-teal-100 hover:text-teal-800 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300 dark:hover:bg-teal-500/20">
-                            <MessageSquareText className="size-3.5" />
-                            {entry.feedback ? t.patientQueue.viewFeedback : t.patientQueue.giveFeedback}
-                          </Button>
+                          <div className="flex items-center justify-end gap-2">
+                            <a
+                              href={entry.meetLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={t.patientQueue.joinMeet}
+                              title={t.patientQueue.joinMeet}
+                              className={cn(
+                                "inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20",
+                                !entry.meetLink && "pointer-events-none opacity-40"
+                              )}
+                            >
+                              <Video className="size-3.5" />
+                              {t.patientQueue.joinMeet}
+                              <ExternalLink className="size-3" />
+                            </a>
+                            <Button type="button" variant="outline" size="sm" onClick={() => openFeedback(entry)} className="h-8 rounded-lg border-teal-200 bg-teal-50/50 px-2.5 text-teal-700 hover:bg-teal-100 hover:text-teal-800 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300 dark:hover:bg-teal-500/20">
+                              <MessageSquareText className="size-3.5" />
+                              {entry.feedback ? t.patientQueue.viewFeedback : t.patientQueue.giveFeedback}
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
