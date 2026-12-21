@@ -57,7 +57,7 @@ type Slot = {
   endTime: string
   fee: number
   mode: SlotMode
-  status: "available"
+  status: "available" | "reserved" | "booked"
 }
 
 type SlotForm = {
@@ -185,6 +185,7 @@ export function SlotsManager() {
   const doctorId = session?.user?.id ?? ""
   const doctorName = session?.user?.name ?? ""
   const onlineCount = slots.filter((slot) => slot.mode === "Online").length
+  const isLocked = (slot: Slot) => slot.status === "booked" || slot.status === "reserved"
 
   const loadSlots = React.useCallback(async () => {
     if (!doctorId) return
@@ -440,18 +441,25 @@ export function SlotsManager() {
                             )}
                           </TableCell>
                           <TableCell>
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
-                              <span className="size-1.5 rounded-full bg-emerald-500" />
-                              {t.slots.available}
-                            </span>
+                            {isLocked(slot) ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                                <span className="size-1.5 rounded-full bg-amber-500" />
+                                {t.slots.booked}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                                <span className="size-1.5 rounded-full bg-emerald-500" />
+                                {t.slots.available}
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell className="pr-5">
                             <div className="flex items-center justify-end gap-2">
-                              <Button type="button" variant="outline" size="sm" onClick={() => openEdit(slot)} className="h-8 rounded-lg border-sky-200 bg-sky-50/50 px-2.5 text-sky-700 hover:bg-sky-100 hover:text-sky-800 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20">
+                              <Button type="button" variant="outline" size="sm" disabled={isLocked(slot)} onClick={() => openEdit(slot)} className="h-8 rounded-lg border-sky-200 bg-sky-50/50 px-2.5 text-sky-700 hover:bg-sky-100 hover:text-sky-800 disabled:cursor-not-allowed disabled:opacity-40 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20">
                                 <Pencil className="size-3.5" />
                                 {t.slots.update}
                               </Button>
-                              <Button type="button" variant="outline" size="sm" onClick={() => setDeleteId(slot.id)} className="h-8 rounded-lg border-rose-200 bg-rose-50/50 px-2.5 text-rose-700 hover:bg-rose-100 hover:text-rose-800 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
+                              <Button type="button" variant="outline" size="sm" disabled={isLocked(slot)} onClick={() => setDeleteId(slot.id)} className="h-8 rounded-lg border-rose-200 bg-rose-50/50 px-2.5 text-rose-700 hover:bg-rose-100 hover:text-rose-800 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20">
                                 <Trash2 className="size-3.5" />
                                 {t.slots.delete}
                               </Button>
