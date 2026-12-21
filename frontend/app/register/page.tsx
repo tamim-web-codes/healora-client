@@ -62,6 +62,34 @@ export default function RegisterPage() {
   const [consultationFee, setConsultationFee] = React.useState("")
   const [clinicAffiliation, setClinicAffiliation] = React.useState("")
   const [city, setCity] = React.useState("")
+  const [departmentOptions, setDepartmentOptions] = React.useState<string[]>([])
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadDepartments() {
+      try {
+        const response = await fetch(`${API_URL}/api/departments`, {
+          signal: controller.signal,
+          cache: "no-store",
+        })
+        const json = (await response.json()) as {
+          ok?: boolean
+          data?: Array<{ name: string }>
+        }
+        if (response.ok && json.ok) {
+          setDepartmentOptions((json.data ?? []).map((item) => item.name))
+        }
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          setDepartmentOptions([])
+        }
+      }
+    }
+
+    void loadDepartments()
+    return () => controller.abort()
+  }, [])
 
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const licenseFileInputRef = React.useRef<HTMLInputElement>(null)
@@ -463,7 +491,7 @@ export default function RegisterPage() {
                             required
                           >
                             <option value="">Category</option>
-                            {t.register.departments.map((d) => (
+                            {departmentOptions.map((d) => (
                               <option key={d} value={d}>
                                 {d}
                               </option>

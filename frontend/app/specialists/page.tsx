@@ -56,6 +56,12 @@ type DoctorsResponse = {
   message?: string
 }
 
+type DepartmentOption = {
+  id: string
+  name: string
+  icon: string
+}
+
 type SortOption =
   | "top-rated"
   | "fee-low"
@@ -141,6 +147,7 @@ function SpecialistsPage() {
     const value = searchParams.get("sort")
     return isSortOption(value) ? value : "top-rated"
   })
+  const [departmentOptions, setDepartmentOptions] = React.useState<DepartmentOption[]>([])
 
   React.useEffect(() => {
     const params = new URLSearchParams()
@@ -159,6 +166,33 @@ function SpecialistsPage() {
       scroll: false,
     })
   }, [search, department, city, minFee, maxFee, sortBy, router, searchParams])
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadDepartments() {
+      try {
+        const response = await fetch(`${API_URL}/api/departments`, {
+          signal: controller.signal,
+          cache: "no-store",
+        })
+        const json = (await response.json()) as {
+          ok?: boolean
+          data?: DepartmentOption[]
+        }
+        if (response.ok && json.ok) {
+          setDepartmentOptions(json.data ?? [])
+        }
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          setDepartmentOptions([])
+        }
+      }
+    }
+
+    void loadDepartments()
+    return () => controller.abort()
+  }, [])
 
   // Fetch doctors from API
   React.useEffect(() => {
@@ -230,17 +264,10 @@ function SpecialistsPage() {
     }
   }, [search, department, city])
 
-  // Department options from API
-  const departments = React.useMemo(() => {
-    return Array.from(
-      new Set(
-        [
-          department,
-          ...doctors.map((doctor) => doctor.department),
-        ].filter(Boolean)
-      )
-    ).sort()
-  }, [doctors, department])
+  const departments = React.useMemo(
+    () => departmentOptions.map((item) => item.name),
+    [departmentOptions]
+  )
 
   // Validate fee inputs
   const invalidFeeRange =

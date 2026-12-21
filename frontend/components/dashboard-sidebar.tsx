@@ -9,7 +9,6 @@ import {
   CalendarClock,
   CalendarDays,
   CreditCard,
-  FileBadge,
   HelpCircle,
   Home,
   LayoutDashboard,
@@ -104,12 +103,6 @@ function getNavigation(role: Role, t: Translations): SidebarNavItem[] {
         href: `${base}/analytics`,
         icon: BarChart3,
       },
-      {
-        id: "credentials",
-        label: t.operatorDashboard.credentialsDocuments,
-        href: `${base}/credentials`,
-        icon: FileBadge,
-      },
       profile,
     ]
   }
@@ -123,15 +116,21 @@ function getNavigation(role: Role, t: Translations): SidebarNavItem[] {
         icon: BadgeCheck,
       },
       {
+        id: "departments",
+        label: t.sidebar.departments,
+        href: `${base}/departments`,
+        icon: Building2,
+      },
+      {
         id: "users",
         label: t.sidebar.usersRoles,
         href: `${base}/users`,
         icon: UserRound,
       },
       {
-        id: "transactions",
+        id: "bookings",
         label: t.sidebar.transactionAudit,
-        href: `${base}/appointments`,
+        href: `${base}/bookings`,
         icon: Landmark,
       },
       {
