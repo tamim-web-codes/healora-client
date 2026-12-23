@@ -3,6 +3,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { apiFetch } from "@/lib/api-fetch"
 import {
   ArrowRight,
   BadgeCheck,
@@ -19,7 +20,6 @@ import {
   CreditCard,
 } from "lucide-react"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 type VerifyResult = {
   ok?: boolean
@@ -67,17 +67,12 @@ export default function PaymentSuccessPage() {
     setCopied(false)
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/payments/verify-session`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ sessionId }),
-        }
-      )
+      const response = await apiFetch(`/api/payments/verify-session`, {
+        method: "POST",
+        auth: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      })
 
       const data = (await response.json().catch(() => ({}))) as VerifyResult
 

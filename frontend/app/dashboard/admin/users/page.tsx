@@ -3,6 +3,8 @@
 import * as React from "react"
 import Image from "next/image"
 import {
+  ChevronLeft,
+  ChevronRight,
   Eye,
   Loader2,
   RefreshCw,
@@ -36,6 +38,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { authClient } from "@/lib/auth-client"
+import { apiFetch, API_URL } from "@/lib/api-fetch";
 import { ROLES, type Role } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
@@ -64,10 +67,15 @@ type AdminUsersResponse = {
   ok?: boolean
   data?: AdminUser[]
   summary?: AdminUserSummary
+  pagination?: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
   message?: string
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 const EMPTY_SUMMARY: AdminUserSummary = {
   total: 0,
   admin: 0,
@@ -88,6 +96,13 @@ export default function AdminUsersPage() {
   const { data: session, isPending: sessionPending } = authClient.useSession()
   const [users, setUsers] = React.useState<AdminUser[]>([])
   const [summary, setSummary] = React.useState<AdminUserSummary>(EMPTY_SUMMARY)
+  const [page, setPage] = React.useState(1)
+  const [pagination, setPagination] = React.useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+  })
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [roleFilter, setRoleFilter] = React.useState<RoleFilter>("all")
@@ -128,10 +143,10 @@ export default function AdminUsersPage() {
         const params = new URLSearchParams()
         if (roleFilter !== "all") params.set("role", roleFilter)
         if (search.trim()) params.set("search", search.trim())
+        params.set("page", String(page))
+        params.set("limit", "10")
 
-        const response = await fetch(
-          `${API_URL}/api/admin/users?${params.toString()}`,
-          {
+        const response = await apiFetch(`/api/admin/users?${params.toString()}`, { auth: true,
             signal: opts?.signal,
             cache: "no-store",
             credentials: "include",
@@ -144,6 +159,7 @@ export default function AdminUsersPage() {
         }
         setUsers(json.data ?? [])
         setSummary(json.summary ?? EMPTY_SUMMARY)
+        if (json.pagination) setPagination(json.pagination)
         setInspectUser((prev) =>
           prev ? (json.data ?? []).find((user) => user.id === prev.id) ?? prev : null
         )
@@ -158,7 +174,7 @@ export default function AdminUsersPage() {
         if (!opts?.signal?.aborted) setLoading(false)
       }
     },
-    [isAdmin, roleFilter, search, t.adminUsers.loadError]
+    [isAdmin, roleFilter, search, page, t.adminUsers.loadError]
   )
 
   React.useEffect(() => {
@@ -171,14 +187,12 @@ export default function AdminUsersPage() {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [sessionPending, isAdmin, roleFilter, search, loadUsers])
+  }, [sessionPending, isAdmin, roleFilter, search, page, loadUsers])
 
   async function updateRole(user: AdminUser, role: Role) {
     setBusyId(user.id)
     try {
-      const response = await fetch(
-        `${API_URL}/api/admin/users/${encodeURIComponent(user.id)}`,
-        {
+      const response = await apiFetch(`/api/admin/users/${encodeURIComponent(user.id)}`, { auth: true,
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
@@ -272,7 +286,10 @@ export default function AdminUsersPage() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setRoleFilter(tab.id)}
+                onClick={() => {
+                  setPage(1)
+                  setRoleFilter(tab.id)
+                }}
                 className={cn(
                   "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition",
                   roleFilter === tab.id
@@ -286,7 +303,16 @@ export default function AdminUsersPage() {
           </div>
           <div className="relative w-full lg:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.adminUsers.searchPlaceholder} className="h-10 rounded-xl pl-9" />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setPage(1)
+                setSearch(e.target.value)
+              }}
+              placeholder={t.adminUsers.searchPlaceholder}
+              className="h-10 rounded-xl pl-9"
+            />
           </div>
         </CardContent>
       </Card>
@@ -314,7 +340,7 @@ export default function AdminUsersPage() {
             </div>
             <h2 className="text-base font-semibold text-foreground">{t.adminUsers.empty.title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{t.adminUsers.empty.description}</p>
-            <Button type="button" variant="outline" onClick={() => { setRoleFilter("all"); setSearch("") }} className="mt-4 cursor-pointer rounded-xl">
+            <Button type="button" variant="outline" onClick={() => { setPage(1); setRoleFilter("all"); setSearch("") }} className="mt-4 cursor-pointer rounded-xl">
               {t.adminUsers.empty.clearFilters}
             </Button>
           </CardContent>
@@ -463,6 +489,53 @@ export default function AdminUsersPage() {
               </Card>
             ))}
           </div>
+          {pagination.total > 0 && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>{t.adminUsers.pagination.show}</span>
+                <span className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-bold leading-8">
+                  {pagination.limit}
+                </span>
+                <span>
+                  {t.adminUsers.pagination.of}{" "}
+                  <strong className="text-foreground">
+                    {formatNumber(pagination.total)}
+                  </strong>{" "}
+                  {t.adminUsers.pagination.records}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pagination.page <= 1}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft className="size-3.5" />
+                  {t.adminUsers.pagination.previous}
+                </button>
+                <span className="grid size-9 place-items-center rounded-lg bg-teal-700 text-xs font-black text-white">
+                  {pagination.page}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  / {pagination.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={pagination.page >= pagination.totalPages}
+                  onClick={() =>
+                    setPage((value) =>
+                      Math.min(pagination.totalPages, value + 1)
+                    )
+                  }
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t.adminUsers.pagination.next}
+                  <ChevronRight className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 

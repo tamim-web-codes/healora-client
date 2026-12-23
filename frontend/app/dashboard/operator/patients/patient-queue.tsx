@@ -47,9 +47,9 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { authClient } from "@/lib/auth-client"
+import { apiFetch, API_URL } from "@/lib/api-fetch";
 import { cn } from "@/lib/utils"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 const container: Variants = {
   hidden: {},
@@ -129,7 +129,7 @@ export function PatientQueue() {
         page: String(page),
         limit: "5",
       })
-      const res = await fetch(`${API_URL}/api/operator/patients?${params.toString()}`, {
+      const res = await apiFetch(`/api/operator/patients?${params.toString()}`, { auth: true,
         credentials: "include",
         cache: "no-store",
       })
@@ -175,9 +175,7 @@ export function PatientQueue() {
 
     setSaving(true)
     try {
-      const res = await fetch(
-        `${API_URL}/api/operator/patients/${encodeURIComponent(selected.bookingId)}/feedback`,
-        {
+      const res = await apiFetch(`/api/operator/patients/${encodeURIComponent(selected.bookingId)}/feedback`, { auth: true,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",

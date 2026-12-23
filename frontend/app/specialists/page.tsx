@@ -172,7 +172,7 @@ function SpecialistsPage() {
 
     async function loadDepartments() {
       try {
-        const response = await fetch(`${API_URL}/api/departments`, {
+        const response = await fetch(`${API_URL}/api/departments?page=1&limit=1000`, {
           signal: controller.signal,
           cache: "no-store",
         })

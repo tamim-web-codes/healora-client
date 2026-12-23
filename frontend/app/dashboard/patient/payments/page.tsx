@@ -26,9 +26,8 @@ import { toast } from "sonner"
 import { usePatientAppointments } from "@/hooks/use-patient-appointments"
 import { useLanguage } from "@/components/language-provider"
 import { cn } from "@/lib/utils"
+import { apiFetch, API_URL } from "@/lib/api-fetch";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 const statusStyles: Record<string, string> = {
   Paid: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20",
@@ -69,9 +68,7 @@ export default function PatientPaymentsPage() {
     setPayingId(bookingId)
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/payments/resume-session`,
-        {
+      const response = await apiFetch(`/api/payments/resume-session`, { auth: true,
           method: "POST",
           headers: {
             "Content-Type": "application/json",

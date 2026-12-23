@@ -29,12 +29,11 @@ import {
 
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/language-provider";
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "@/lib/auth-client"
+import { apiFetch } from "@/lib/api-fetch";
 import { ROLES } from "@/lib/roles";
 import { toast } from "sonner";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 interface Doctor {
   userId: string;
@@ -88,8 +87,8 @@ export default function DoctorDetailsPage() {
 
     async function fetchData() {
       try {
-        const response = await fetch(
-          `${API_URL}/api/doctors/${encodeURIComponent(userId)}/details`,
+        const response = await apiFetch(
+          `/api/doctors/${encodeURIComponent(userId)}/details`,
           { signal: controller.signal, cache: "no-store" },
         );
         const data = await response.json();
@@ -121,10 +120,7 @@ export default function DoctorDetailsPage() {
 
     void (async () => {
       try {
-        const savedResponse = await fetch(
-          `${API_URL}/api/patients/saved-specialists`,
-          { credentials: "include", cache: "no-store" }
-        );
+        const savedResponse = await apiFetch(`/api/patients/saved-specialists`, { auth: true, cache: "no-store" });
         const savedData = await savedResponse.json();
         if (
           active &&
@@ -135,9 +131,9 @@ export default function DoctorDetailsPage() {
           setSaved(savedData.data.map(String).includes(userId));
         }
 
-        const ratingResponse = await fetch(
-          `${API_URL}/api/patients/ratings?doctorId=${encodeURIComponent(userId)}`,
-          { credentials: "include", cache: "no-store" }
+        const ratingResponse = await apiFetch(
+          `/api/patients/ratings?doctorId=${encodeURIComponent(userId)}`,
+          { auth: true, cache: "no-store" }
         );
         const ratingData = await ratingResponse.json();
         if (active && ratingResponse.ok && ratingData.ok) {
@@ -172,14 +168,12 @@ export default function DoctorDetailsPage() {
     const nextSaved = !saved;
     setSaved(nextSaved);
     try {
-      const response = await fetch(
-        `${API_URL}/api/patients/saved-specialists${
-          nextSaved ? "" : `/${encodeURIComponent(userId)}`
-        }`,
+      const response = await apiFetch(
+        `/api/patients/saved-specialists${nextSaved ? "" : `/${encodeURIComponent(userId)}`}`,
         {
           method: nextSaved ? "POST" : "DELETE",
+          auth: true,
           headers: { "Content-Type": "application/json" },
-          credentials: "include",
           body: nextSaved ? JSON.stringify({ doctorId: userId }) : undefined,
         }
       );
@@ -209,7 +203,8 @@ export default function DoctorDetailsPage() {
 
     setRatingBusy(true);
     try {
-      const response = await fetch(`${API_URL}/api/patients/ratings`, {
+      const response = await apiFetch(`/api/patients/ratings`, {
+        auth: true,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -222,8 +217,8 @@ export default function DoctorDetailsPage() {
       setMyRating(value);
       toast.success("Thank you for your rating!");
 
-      const refresh = await fetch(
-        `${API_URL}/api/doctors/${encodeURIComponent(userId)}/details`,
+      const refresh = await apiFetch(
+        `/api/doctors/${encodeURIComponent(userId)}/details`,
         { cache: "no-store" }
       );
       const refreshData = await refresh.json();
@@ -765,8 +760,7 @@ export default function DoctorDetailsPage() {
 
                     setBookingLoading(true)
                     try {
-                      const response = await fetch(
-                        `${API_URL}/api/payments/checkout-session`,
+                      const response = await apiFetch(`/api/payments/checkout-session`,
                         {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },

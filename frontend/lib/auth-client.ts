@@ -1,8 +1,9 @@
-﻿import { createAuthClient } from "better-auth/react"
+import { createAuthClient } from "better-auth/react"
 import { inferAdditionalFields } from "better-auth/client/plugins"
+import { jwtClient } from "better-auth/client/plugins"
 
 import type { Auth } from "@/lib/auth"
 
 export const authClient = createAuthClient({
-  plugins: [inferAdditionalFields<Auth>()],
+  plugins: [inferAdditionalFields<Auth>(), jwtClient()],
 })

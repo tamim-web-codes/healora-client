@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import * as React from "react"
 import { motion, type Variants } from "framer-motion"
@@ -46,6 +46,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { authClient } from "@/lib/auth-client"
+import { apiFetch } from "@/lib/api-fetch"
 
 type SlotMode = "In-Person" | "Online"
 
@@ -75,7 +76,7 @@ const emptyForm: SlotForm = {
   mode: "Online",
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+
 
 const container: Variants = {
   hidden: {},
@@ -162,7 +163,7 @@ export function SlotsManager() {
         page: String(page),
         limit: "5",
       })
-      const res = await fetch(`${API_URL}/api/doctor-slots?${params.toString()}`)
+      const res = await apiFetch(`/api/doctor-slots?${params.toString()}`)
       const json = (await res.json()) as {
         ok: boolean
         data?: Slot[]
@@ -218,13 +219,13 @@ export function SlotsManager() {
 
   function payload() {
     return {
-      doctorId,
+      // doctorId is derived from the verified JWT on the server
       doctorName,
       date: form.date,
       startTime: form.startTime,
       endTime: form.endTime,
       fee: Number(form.fee),
-      mode: "Online",
+      mode: "Online" as const,
     }
   }
 
@@ -234,8 +235,9 @@ export function SlotsManager() {
 
     startTransition(async () => {
       try {
-        const res = await fetch(`${API_URL}/api/doctor-slots`, {
+        const res = await apiFetch(`/api/doctor-slots`, {
           method: "POST",
+          auth: true,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload()),
         })
@@ -260,8 +262,9 @@ export function SlotsManager() {
 
     startTransition(async () => {
       try {
-        const res = await fetch(`${API_URL}/api/doctor-slots/${editSlot.id}`, {
+        const res = await apiFetch(`/api/doctor-slots/${editSlot.id}`, {
           method: "PATCH",
+          auth: true,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload()),
         })
@@ -284,10 +287,10 @@ export function SlotsManager() {
 
     startTransition(async () => {
       try {
-        const res = await fetch(
-          `${API_URL}/api/doctor-slots/${deleteId}?doctorId=${encodeURIComponent(doctorId)}`,
-          { method: "DELETE" }
-        )
+        const res = await apiFetch(`/api/doctor-slots/${deleteId}`, {
+          method: "DELETE",
+          auth: true,
+        })
         const json = (await res.json()) as { ok: boolean; message?: string }
         if (!res.ok || !json.ok) {
           toast.error(json.message || t.slots.deleteError)
@@ -352,7 +355,7 @@ export function SlotsManager() {
               </DialogContent>
             </Dialog>
           </motion.div>
-  
+
 
           <motion.div variants={item} className="mt-6">
             <Card className="border-border/70 bg-card/80 shadow-sm backdrop-blur-sm dark:border-border/60">
@@ -401,7 +404,9 @@ export function SlotsManager() {
                             </span>
                           </TableCell>
                           <TableCell>
-                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">{slot.fee} ৳</span>
+                            <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                              {slot.fee} ৳
+                            </span>
                           </TableCell>
                           <TableCell>
                             {slot.mode === "Online" ? (
@@ -535,3 +540,4 @@ export function SlotsManager() {
     </div>
   )
 }
+

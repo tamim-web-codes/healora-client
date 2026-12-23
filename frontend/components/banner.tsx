@@ -2,12 +2,23 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
-import { Search, ArrowRight, HeartPulse, ChevronDown, SlidersHorizontal } from "lucide-react"
+import { Search, ArrowRight, HeartPulse, ChevronDown, MapPin } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { useLanguage } from "@/components/language-provider"
+import { LiveEcosystemCard } from "@/components/live-ecosystem-card"
+
+const popularDepartments = [
+  "Cardiology",
+  "Neurology",
+  "Pediatrics",
+  "Dermatology",
+] as const
+
+const popularCities = ["Dhaka", "Chattogram", "Sylhet"] as const
 
 const hospitalImages = [
   {
@@ -91,6 +102,8 @@ export function Banner() {
       {/* Main Content */}
       <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10">
 
+        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_400px]">
+
         <div className="max-w-3xl">
 
           {/* Badge */}
@@ -173,10 +186,38 @@ export function Banner() {
               </div>
             </div>
 
-            <p className="mt-4 text-xs text-slate-300/80">
-              Search for doctors, specialists, or healthcare services.
-            </p>
           </motion.form>
+
+          {/* Popular Departments & Locations */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.38 }}
+            className="mt-5 flex flex-wrap items-center gap-2 text-xs"
+          >
+            <span className="mr-1 font-semibold text-slate-300/90">
+              {t.hero.popular}
+            </span>
+            {popularDepartments.map((name) => (
+              <Link
+                key={name}
+                href={`/specialists?department=${encodeURIComponent(name)}`}
+                className="cursor-pointer rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-slate-100 backdrop-blur-sm transition hover:border-teal-300/60 hover:bg-teal-400/20 hover:text-white"
+              >
+                {t.specialists.departmentLabels[name]}
+              </Link>
+            ))}
+            {popularCities.map((city) => (
+              <Link
+                key={city}
+                href={`/specialists?city=${encodeURIComponent(city)}`}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-slate-100 backdrop-blur-sm transition hover:border-teal-300/60 hover:bg-teal-400/20 hover:text-white"
+              >
+                <MapPin className="size-3 text-teal-300" />
+                {city}
+              </Link>
+            ))}
+          </motion.div>
 
           {/* Supporting Text */}
           <motion.div
@@ -188,6 +229,13 @@ export function Banner() {
             <HeartPulse className="size-4 text-teal-300" />
             Healthcare made simpler with Healora.
           </motion.div>
+
+        </div>
+
+          {/* Right-side Live Telehealth Ecosystem Card */}
+          <div className="hidden justify-center lg:flex">
+            <LiveEcosystemCard />
+          </div>
 
         </div>
 

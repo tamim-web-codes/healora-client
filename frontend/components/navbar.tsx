@@ -58,7 +58,7 @@ export function Navbar() {
     { label: t.nav.home, href: "/" },
     { label: t.nav.findSpecialists, href: "/specialists" },
     { label: t.nav.clinicsDepartments, href: "/departments" },
-    { label: t.nav.howItWorks, href: "/how-it-works" },
+    { label: t.nav.howItWorks, href: "/#how-it-works" },
     { label: t.nav.aiHealthAssistant, href: "/ai-health-assistant" },
   ]
 

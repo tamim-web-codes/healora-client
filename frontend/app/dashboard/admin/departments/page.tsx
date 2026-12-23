@@ -1,4 +1,5 @@
 ﻿"use client"
+import { apiFetch, API_URL } from "@/lib/api-fetch";
 
 import * as React from "react"
 import { motion, type Variants } from "framer-motion"
@@ -8,6 +9,8 @@ import {
   Bone,
   Brain,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   HeartPulse,
   Loader2,
   Pencil,
@@ -53,7 +56,6 @@ import { authClient } from "@/lib/auth-client"
 import { ROLES } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 type Department = {
   id: string
@@ -69,6 +71,12 @@ type Department = {
 type DepartmentResponse = {
   ok?: boolean
   data?: Department[] | Department
+  pagination?: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
   message?: string
 }
 
@@ -146,6 +154,13 @@ export default function AdminDepartmentsPage() {
   const { t } = useLanguage()
   const { data: session, isPending } = authClient.useSession()
   const [departments, setDepartments] = React.useState<Department[]>([])
+  const [page, setPage] = React.useState(1)
+  const [pagination, setPagination] = React.useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+  })
   const [loading, setLoading] = React.useState(true)
   const [refreshing, setRefreshing] = React.useState(false)
   const [search, setSearch] = React.useState("")
@@ -162,34 +177,34 @@ export default function AdminDepartmentsPage() {
   const loadDepartments = React.useCallback(async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true)
     try {
-      const res = await fetch(`${API_URL}/api/departments`, { cache: "no-store" })
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "10",
+      })
+      if (search.trim()) params.set("search", search.trim())
+      const res = await apiFetch(`/api/departments?${params.toString()}`, { auth: true,
+        cache: "no-store",
+      })
       const json = (await res.json()) as DepartmentResponse
       if (!res.ok || !json.ok) {
         throw new Error((json.message as string) ?? t.adminDepartments.loadError)
       }
       setDepartments(Array.isArray(json.data) ? json.data : [])
+      if (json.pagination) setPagination(json.pagination)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t.adminDepartments.loadError)
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [t.adminDepartments.loadError])
+  }, [page, search, t.adminDepartments.loadError])
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadDepartments()
-    }, 0)
+    }, search ? 250 : 0)
     return () => window.clearTimeout(timer)
-  }, [loadDepartments])
-
-  const filtered = React.useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return departments
-    return departments.filter((d) =>
-      [d.name, d.description].join(" ").toLowerCase().includes(q)
-    )
-  }, [departments, search])
+  }, [loadDepartments, search])
 
 
   function openAdd() {
@@ -214,7 +229,7 @@ export default function AdminDepartmentsPage() {
     }
     setSaving(true)
     try {
-      const res = await fetch(`${API_URL}/api/departments`, {
+      const res = await apiFetch(`/api/departments`, { auth: true,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -241,7 +256,7 @@ export default function AdminDepartmentsPage() {
     }
     setSaving(true)
     try {
-      const res = await fetch(`${API_URL}/api/departments/${encodeURIComponent(editTarget.id)}`, {
+      const res = await apiFetch(`/api/departments/${encodeURIComponent(editTarget.id)}`, { auth: true,
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -263,7 +278,7 @@ export default function AdminDepartmentsPage() {
     if (!deleteTarget) return
     setSaving(true)
     try {
-      const res = await fetch(`${API_URL}/api/departments/${encodeURIComponent(deleteTarget.id)}`, {
+      const res = await apiFetch(`/api/departments/${encodeURIComponent(deleteTarget.id)}`, { auth: true,
         method: "DELETE",
         credentials: "include",
       })
@@ -322,14 +337,22 @@ export default function AdminDepartmentsPage() {
                 <CardDescription>{t.adminDepartments.listSubtitle}</CardDescription>
               </div>
               <CardAction>
-                <Badge variant="secondary" className="rounded-full px-3">{filtered.length} {t.adminDepartments.records}</Badge>
+                <Badge variant="secondary" className="rounded-full px-3">{pagination.total} {t.adminDepartments.records}</Badge>
               </CardAction>
             </CardHeader>
             <CardContent className="p-0">
               <div className="border-b border-slate-100 p-4 dark:border-slate-800">
                 <div className="relative max-w-sm">
                   <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.adminDepartments.search} className="h-10 rounded-xl pl-9" />
+                  <Input
+                    value={search}
+                    onChange={(e) => {
+                      setPage(1)
+                      setSearch(e.target.value)
+                    }}
+                    placeholder={t.adminDepartments.search}
+                    className="h-10 rounded-xl pl-9"
+                  />
                 </div>
               </div>
               <Table>
@@ -346,12 +369,12 @@ export default function AdminDepartmentsPage() {
                     <TableRow className="hover:bg-transparent">
                       <TableCell colSpan={4} className="h-40 text-center"><Loader2 className="mx-auto size-6 animate-spin text-teal-600" /></TableCell>
                     </TableRow>
-                  ) : filtered.length === 0 ? (
+                  ) : departments.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
                       <TableCell colSpan={4} className="py-14 text-center text-sm text-slate-500 dark:text-slate-400">{t.adminDepartments.empty}</TableCell>
                     </TableRow>
                   ) : (
-                    filtered.map((dep) => (
+                    departments.map((dep) => (
                       <TableRow key={dep.id} className="border-b last:border-0 hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                         <TableCell className="pl-5">
                           <div className="flex items-center gap-3">
@@ -382,6 +405,51 @@ export default function AdminDepartmentsPage() {
                   )}
                 </TableBody>
               </Table>
+              {pagination.total > 0 && (
+                <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span>{t.adminDepartments.pagination.show}</span>
+                    <span className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-bold leading-8">
+                      {pagination.limit}
+                    </span>
+                    <span>
+                      {t.adminDepartments.pagination.of}{" "}
+                      <strong className="text-foreground">{pagination.total}</strong>{" "}
+                      {t.adminDepartments.pagination.records}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={pagination.page <= 1}
+                      onClick={() => setPage((value) => Math.max(1, value - 1))}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronLeft className="size-3.5" />
+                      {t.adminDepartments.pagination.previous}
+                    </button>
+                    <span className="grid size-9 place-items-center rounded-lg bg-teal-700 text-xs font-black text-white">
+                      {pagination.page}
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      / {pagination.totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={pagination.page >= pagination.totalPages}
+                      onClick={() =>
+                        setPage((value) =>
+                          Math.min(pagination.totalPages, value + 1)
+                        )
+                      }
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {t.adminDepartments.pagination.next}
+                      <ChevronRight className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </motion.div>

@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CalendarDays,
   CreditCard,
+  FileBadge,
   HelpCircle,
   Home,
   Landmark,
@@ -89,6 +90,12 @@ function getNavigation(role: Role, t: Translations): SidebarNavItem[] {
         label: t.sidebar.patientQueue,
         href: `${base}/patients`,
         icon: Users,
+      },
+      {
+        id: "credentials",
+        label: t.sidebar.credentialsDocuments,
+        href: `${base}/credentials`,
+        icon: FileBadge,
       },
       {
         id: "analytics",

@@ -26,6 +26,7 @@ import { useLanguage } from "@/components/language-provider"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { apiFetch } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { ROLES, type Role } from "@/lib/roles"
 import { uploadImage } from "@/lib/upload-image"
@@ -205,8 +206,9 @@ export default function RegisterPage() {
         const userId = data?.user?.id
         if (userId) {
           try {
-            const res = await fetch(`${API_URL}/api/doctors`, {
+            const res = await apiFetch(`/api/doctors`, {
               method: "POST",
+              auth: true,
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 userId,
@@ -214,6 +216,7 @@ export default function RegisterPage() {
                 email: email.trim(),
                 phone: phone.trim(),
                 image: profileImageUrl,
+                role: "operator",
                 department,
                 specialtyTitle: specialtyTitle.trim(),
                 bio: bio.trim(),

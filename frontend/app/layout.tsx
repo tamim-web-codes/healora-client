@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/components/language-provider"
 import { Navbar } from "@/components/navbar"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
+import { Footer } from "@/components/footer"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 
@@ -30,6 +31,7 @@ export default function RootLayout({
           <LanguageProvider>
             <Navbar />
             {children}
+            <Footer />
             <Toaster richColors position="top-center" />
           </LanguageProvider>
         </ThemeProvider>

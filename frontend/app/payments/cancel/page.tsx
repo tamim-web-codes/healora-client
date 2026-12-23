@@ -3,15 +3,15 @@
 import * as React from "react"
 import Link from "next/link"
 import { ArrowLeft, CircleX } from "lucide-react"
+import { apiFetch } from "@/lib/api-fetch"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 export default function PaymentCancelPage() {
   React.useEffect(() => {
     const sessionId = new URLSearchParams(window.location.search).get("session_id")
     if (!sessionId) return
 
-    void fetch(`${API_URL}/api/payments/cancel-session`, {
+    void apiFetch(`/api/payments/cancel-session`, { auth: true,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",

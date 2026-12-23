@@ -1,9 +1,12 @@
-
 "use client"
+import { apiFetch, API_URL } from "@/lib/api-fetch";
+
 
 import * as React from "react"
 import {
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   Clock3,
   Eye,
@@ -56,8 +59,6 @@ import { authClient } from "@/lib/auth-client"
 import { ROLES } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 type BookingStatus = "all" | "paid" | "unpaid" | "cancelled"
 
@@ -89,6 +90,12 @@ type AdminBooking = {
 type AdminBookingResponse = {
   ok?: boolean
   data?: AdminBooking[]
+  pagination?: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
   summary?: {
     total: number
     paid: number
@@ -268,6 +275,13 @@ export default function AdminBookingsPage() {
 
   const [bookings, setBookings] = React.useState<AdminBooking[]>([])
   const [summary, setSummary] = React.useState(initialSummary)
+  const [page, setPage] = React.useState(1)
+  const [pagination, setPagination] = React.useState({
+    page: 1,
+    limit: 5,
+    total: 0,
+    totalPages: 1,
+  })
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState("")
   const [search, setSearch] = React.useState("")
@@ -295,10 +309,10 @@ export default function AdminBookingsPage() {
         if (search.trim()) {
           params.set("search", search.trim())
         }
+        params.set("page", String(page))
+        params.set("limit", "5")
 
-        const response = await fetch(
-          `${API_URL}/api/admin/bookings?${params.toString()}`,
-          {
+        const response = await apiFetch(`/api/admin/bookings?${params.toString()}`, { auth: true,
             credentials: "include",
             cache: "no-store",
             signal,
@@ -313,6 +327,7 @@ export default function AdminBookingsPage() {
 
         setBookings(json.data ?? [])
         setSummary(json.summary ?? initialSummary)
+        if (json.pagination) setPagination(json.pagination)
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return
@@ -327,7 +342,7 @@ export default function AdminBookingsPage() {
         }
       }
     },
-    [copy.empty, isAdmin, search, status]
+    [copy.empty, isAdmin, page, search, status]
   )
 
   React.useEffect(() => {
@@ -523,7 +538,10 @@ export default function AdminBookingsPage() {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setStatus(tab.id)}
+                    onClick={() => {
+                      setPage(1)
+                      setStatus(tab.id)
+                    }}
                     className={cn(
                       "flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all",
                       status === tab.id
@@ -551,7 +569,10 @@ export default function AdminBookingsPage() {
                 <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => {
+                    setPage(1)
+                    setSearch(event.target.value)
+                  }}
                   placeholder={copy.search}
                   className="h-11 rounded-xl border-border bg-slate-50/70 pl-10 dark:bg-muted/40"
                 />
@@ -846,6 +867,53 @@ export default function AdminBookingsPage() {
                   </motion.div>
                 ))}
               </div>
+              {pagination.total > 0 && (
+                <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{copy.pagination.show}</span>
+                    <span className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-bold leading-8">
+                      {pagination.limit}
+                    </span>
+                    <span>
+                      {copy.pagination.of}{" "}
+                      <strong className="text-foreground">
+                        {pagination.total.toLocaleString(lang === "bn" ? "bn-BD" : "en-IN")}
+                      </strong>{" "}
+                      {copy.pagination.records}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={pagination.page <= 1}
+                      onClick={() => setPage((value) => Math.max(1, value - 1))}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronLeft className="size-3.5" />
+                      {copy.pagination.previous}
+                    </button>
+                    <span className="grid size-9 place-items-center rounded-lg bg-teal-700 text-xs font-black text-white">
+                      {pagination.page}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      / {pagination.totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={pagination.page >= pagination.totalPages}
+                      onClick={() =>
+                        setPage((value) =>
+                          Math.min(pagination.totalPages, value + 1)
+                        )
+                      }
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {copy.pagination.next}
+                      <ChevronRight className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

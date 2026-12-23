@@ -22,9 +22,8 @@ import { useLanguage } from "@/components/language-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { apiFetch, API_URL } from "@/lib/api-fetch";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 type Monthly = {
   month: string
@@ -809,9 +808,7 @@ export function AnalyticsDashboard() {
       setError("")
 
       try {
-        const res = await fetch(
-          `${API_URL}/api/analytics/operator`,
-          {
+        const res = await apiFetch(`/api/analytics/operator`, { auth: true,
             credentials: "include",
             cache: "no-store",
           }

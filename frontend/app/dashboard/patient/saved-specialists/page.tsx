@@ -1,5 +1,6 @@
-
 "use client"
+import { apiFetch, API_URL } from "@/lib/api-fetch";
+
 
 import * as React from "react"
 import Image from "next/image"
@@ -20,8 +21,6 @@ import {
 import { toast } from "sonner"
 import { useLanguage } from "@/components/language-provider"
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 type Doctor = {
   userId: string
@@ -55,9 +54,7 @@ export default function SavedSpecialistsPage() {
       setError("")
 
       try {
-        const savedResponse = await fetch(
-          `${API_URL}/api/patients/saved-specialists`,
-          {
+        const savedResponse = await apiFetch(`/api/patients/saved-specialists`, { auth: true,
             credentials: "include",
             cache: "no-store",
             signal: controller.signal,
@@ -79,9 +76,7 @@ export default function SavedSpecialistsPage() {
         const profiles = await Promise.all(
           ids.map(async (doctorId) => {
             try {
-              const response = await fetch(
-                `${API_URL}/api/doctors/${encodeURIComponent(doctorId)}/details`,
-                {
+              const response = await apiFetch(`/api/doctors/${encodeURIComponent(doctorId)}/details`, { auth: true,
                   cache: "no-store",
                   signal: controller.signal,
                 }
@@ -146,9 +141,7 @@ export default function SavedSpecialistsPage() {
     )
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/patients/saved-specialists/${encodeURIComponent(doctorId)}`,
-        {
+      const response = await apiFetch(`/api/patients/saved-specialists/${encodeURIComponent(doctorId)}`, { auth: true,
           method: "DELETE",
           credentials: "include",
         }
