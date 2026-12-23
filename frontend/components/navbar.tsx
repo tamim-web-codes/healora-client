@@ -77,13 +77,14 @@ export function Navbar() {
           onClick={() => setOpen(false)}
           className="group flex shrink-0 items-center gap-3"
         >
-          <div className="relative flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-teal-600 shadow-lg shadow-teal-600/20 ring-1 ring-teal-500/20 transition duration-300 group-hover:scale-105 group-hover:shadow-teal-500/30">
+          <div className="relative flex size-10 items-center justify-center overflow-hidden rounded-2xl bg-teal-600 shadow-lg shadow-teal-600/20 ring-1 ring-teal-500/20 transition duration-300 group-hover:scale-105 group-hover:shadow-teal-500/30 sm:size-11">
             <Image
-              src="/healora-icon.jfif"
+              src="/healora-logo.jpg"
               alt="Healora Health logo"
               fill
+              unoptimized
               className="object-cover"
-              sizes="44px"
+              sizes="(max-width: 640px) 40px, 44px"
               priority
             />
           </div>

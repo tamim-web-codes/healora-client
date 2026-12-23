@@ -269,9 +269,10 @@ function SidebarContent({
         >
           <div className="relative flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-teal-600 shadow-lg shadow-teal-600/20 ring-1 ring-teal-500/20 transition duration-300 group-hover:scale-105 group-hover:shadow-teal-500/30">
             <Image
-              src="/healora-icon.jfif"
+              src="/healora-logo.jpg"
               alt="Healora Health logo"
               fill
+              unoptimized
               className="object-cover"
               sizes="44px"
               priority

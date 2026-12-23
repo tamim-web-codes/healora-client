@@ -3,7 +3,7 @@
 export type UploadImageResult = { url: string; error?: never } | { url?: never; error: string }
 
 export async function uploadImage(formData: FormData): Promise<UploadImageResult> {
-  const apiKey = process.env["IMAGEBB-API-KEY"]
+  const apiKey = process.env.IMAGEBB_API_KEY
   if (!apiKey) {
     return { error: "Image upload API key is missing." }
   }
