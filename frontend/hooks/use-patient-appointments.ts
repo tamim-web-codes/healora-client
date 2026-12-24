@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+import { apiFetch } from "@/lib/api-fetch"
 
 export type AppointmentStatus =
   | "Pending"
@@ -62,8 +62,8 @@ export function usePatientAppointments(options?: { page?: number; limit?: number
         page: String(page),
         limit: String(limit),
       })
-      const response = await fetch(`${API_URL}/api/appointments?${params.toString()}`, {
-        credentials: "include",
+      const response = await apiFetch(`/api/appointments?${params.toString()}`, {
+        auth: true,
         cache: "no-store",
       })
       const data = (await response.json().catch(() => ({}))) as {
@@ -104,9 +104,9 @@ export function usePatientAppointments(options?: { page?: number; limit?: number
 
   const cancelAppointment = React.useCallback(
     async (id: string) => {
-      const response = await fetch(
-        `${API_URL}/api/appointments/${encodeURIComponent(id)}/cancel`,
-        { method: "POST", credentials: "include" }
+      const response = await apiFetch(
+        `/api/appointments/${encodeURIComponent(id)}/cancel`,
+        { method: "POST", auth: true }
       )
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean

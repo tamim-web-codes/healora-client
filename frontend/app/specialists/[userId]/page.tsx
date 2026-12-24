@@ -763,6 +763,7 @@ export default function DoctorDetailsPage() {
                       const response = await apiFetch(`/api/payments/checkout-session`,
                         {
                           method: "POST",
+                          auth: true,
                           headers: { "Content-Type": "application/json" },
                           credentials: "include",
                           body: JSON.stringify({

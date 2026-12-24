@@ -16,6 +16,7 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { useLanguage } from "@/components/language-provider"
+import { clearAuthTokenCache } from "@/lib/api-fetch"
 import { authClient } from "@/lib/auth-client"
 import { ROLES, isRole, type Role } from "@/lib/roles"
 import { cn } from "@/lib/utils"
@@ -136,6 +137,7 @@ export function UserMenu({
         return
       }
 
+      clearAuthTokenCache()
       setOpen(false)
 
       toast.success(t.nav.logoutSuccess)
