@@ -161,7 +161,6 @@ function SpecialistsPage() {
 
     const next = params.toString()
     if (next === searchParams.toString()) return
-    console.log('');
     router.replace(next ? `/specialists?${next}` : "/specialists", {
       scroll: false,
     })
