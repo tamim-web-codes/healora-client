@@ -10,9 +10,7 @@ import {
   LogIn,
   Mail,
   LockKeyhole,
-  HeartPulse,
   ShieldCheck,
-  ArrowRight,
   Sparkles,
 } from "lucide-react"
 import * as React from "react"
@@ -82,6 +80,7 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     const { error } = await authClient.signIn.social({
       provider: "google",
+      
       callbackURL: "/",
     })
 
